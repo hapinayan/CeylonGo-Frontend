@@ -276,6 +276,20 @@ export class HomestayService {
     return this.http.post<PaymentResponse>(`${this.apiBaseUrl}/payments/at-location`, request);
   }
 
+  private resolveMediaUrl(value: string | null | undefined): string | null {
+    if (!value) return null;
+    const trimmed = value.trim();
+    if (!trimmed) return null;
+    if (trimmed.startsWith('data:') || trimmed.startsWith('blob:')) return trimmed;
+    try {
+      const baseOrigin = new URL(this.apiBaseUrl).origin;
+      const resolved = new URL(trimmed, baseOrigin);
+      return resolved.protocol === 'http:' || resolved.protocol === 'https:' ? resolved.href : null;
+    } catch {
+      return trimmed;
+    }
+  }
+
   /**
    * Maps backend HomestayDetails to client HomestaySummary model.
    * Does not fabricate missing inventory, ratings, or images.
@@ -284,10 +298,9 @@ export class HomestayService {
     const images: string[] = [];
     if (Array.isArray(item.media) && item.media.length > 0) {
       for (const m of item.media) {
-        if (m.image_url) {
-          images.push(m.image_url);
-        } else if (m.storage_key) {
-          images.push(m.storage_key);
+        const resolved = this.resolveMediaUrl(m.image_url);
+        if (resolved) {
+          images.push(resolved);
         }
       }
     }
