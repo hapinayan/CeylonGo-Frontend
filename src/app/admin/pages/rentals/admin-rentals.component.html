@@ -85,6 +85,9 @@
       <div class="kpi-content">
         <span class="kpi-label">Verified Compliance</span>
         <span class="kpi-value font-teal">{{ kpiVerified() }}</span>
+        @if (kpiExempt() !== null && kpiUnverified() !== null) {
+          <span class="kpi-label">{{ kpiExempt() }} exempt · {{ kpiUnverified() }} unverified</span>
+        }
       </div>
       <div class="kpi-icon icon-teal">
         <svg viewBox="0 0 20 20" fill="currentColor" width="24" height="24">
@@ -174,7 +177,7 @@
       <!-- Verification Status Dropdown -->
       <div class="filter-field">
         <app-admin-select
-          ariaLabel="Filter by Verification Status"
+          ariaLabel="Filter by Compliance Status"
           leadingIcon="shield"
           [options]="verificationOptions"
           [value]="verificationFilter()"
@@ -204,7 +207,7 @@
             <th>Location</th>
             <th>Rate / Day</th>
             <th>Approval</th>
-            <th>Verification</th>
+            <th>Compliance</th>
             <th class="text-right">Actions</th>
           </tr>
         </thead>
@@ -266,7 +269,7 @@
             <!-- License Plate -->
             <td>
               <span class="license-plate-tag" [class.plate-none]="!vehicle.license_plate">
-                {{ vehicle.license_plate || 'None (Bicycle)' }}
+                {{ vehicle.vehicle_type === 'bicycle' ? 'Not applicable' : (vehicle.license_plate || 'Not provided') }}
               </span>
             </td>
 
@@ -292,8 +295,8 @@
 
             <!-- Verification Status -->
             <td>
-              <span class="badge-verify" [ngClass]="'verify-' + vehicle.verification_status">
-                {{ vehicle.verification_status | uppercase }}
+              <span class="badge-verify" [ngClass]="'verify-' + (vehicle.compliance_status || vehicle.verification_status)">
+                {{ (vehicle.compliance_status || vehicle.verification_status) | uppercase }}
               </span>
             </td>
 

@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, EventEmitter, Input, Output } from '@angular/core';
+import { Component, EventEmitter, Input, Output, inject } from '@angular/core';
 
 import {
   AdminVehicleDetailResponse,
@@ -8,6 +8,8 @@ import {
   RentalDocumentType,
   RentalVehicleType,
 } from '../../../../core/models/admin-rentals.models';
+
+import { AdminRentalsService } from '../../../../core/services/admin-rentals.service';
 
 @Component({
   selector: 'app-admin-vehicle-detail-modal',
@@ -25,9 +27,10 @@ export class AdminVehicleDetailModalComponent {
 
   @Output() close = new EventEmitter<void>();
   @Output() openReview = new EventEmitter<{ vehicle: AdminVehicleDetailResponse; defaultDecision: 'approved' | 'rejected' | 'suspended' }>();
-  @Output() verifyDoc = new EventEmitter<{ vehicleId: number; docId: number; isVerified: boolean }>();
+  @Output() verifyDoc = new EventEmitter<{ vehicleId: number; docId: number | string; isVerified: boolean }>();
 
-  selectedDocumentForPreview: AdminVehicleDocumentItem | null = null;
+  private readonly rentals = inject(AdminRentalsService);
+  documentError = '';
 
   isMotorized(type: RentalVehicleType): boolean {
     return type === 'bike' || type === 'tuk_tuk';
@@ -64,19 +67,31 @@ export class AdminVehicleDetailModalComponent {
     this.openReview.emit({ vehicle: this.vehicle, defaultDecision: 'suspended' });
   }
 
-  onToggleDocVerify(doc: AdminVehicleDocumentItem): void {
+  onReviewDoc(doc: AdminVehicleDocumentItem, verified: boolean): void {
     this.verifyDoc.emit({
       vehicleId: this.vehicle.id,
       docId: doc.id,
-      isVerified: !doc.is_verified,
+      isVerified: verified,
     });
   }
 
   previewDoc(doc: AdminVehicleDocumentItem): void {
-    this.selectedDocumentForPreview = doc;
-  }
-
-  closeDocPreview(): void {
-    this.selectedDocumentForPreview = null;
+    this.documentError = '';
+    if (typeof doc.id !== 'string') {
+      this.documentError = 'A document file is unavailable in preview mode.';
+      return;
+    }
+    this.rentals.inspectRentalDocument(this.vehicle.id, doc.id).subscribe({
+      next: (blob) => {
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.target = '_blank';
+        link.rel = 'noopener';
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(url), 60_000);
+      },
+      error: () => { this.documentError = 'Could not open the evidence file.'; },
+    });
   }
 }

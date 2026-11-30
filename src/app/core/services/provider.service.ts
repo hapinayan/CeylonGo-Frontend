@@ -336,7 +336,8 @@ export class ProviderService {
     listingId: number,
     file: File,
     kind: EvidenceFileKind,
-    redacted: boolean = false
+    redacted: boolean = false,
+    unitId?: number
   ): Observable<EvidenceFileResponse> {
     if (this.isPreviewMode()) {
       return this.previewActionBlocked();
@@ -345,6 +346,7 @@ export class ProviderService {
     formData.append('file', file);
     formData.append('kind', kind);
     formData.append('redacted', String(redacted));
+    if (unitId !== undefined) formData.append('unit_id', String(unitId));
 
     return this.http.post<EvidenceFileResponse>(
       `${this.baseUrl}/provider/listings/${listingId}/evidence/files`,

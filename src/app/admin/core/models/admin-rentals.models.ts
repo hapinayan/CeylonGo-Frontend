@@ -8,7 +8,8 @@
 export type RentalVehicleType = 'bike' | 'bicycle' | 'tuk_tuk';
 export type RentalApprovalStatus = 'pending' | 'approved' | 'rejected' | 'suspended';
 export type RentalVerificationStatus = 'unverified' | 'pending' | 'verified' | 'rejected';
-export type RentalVehicleStatus = 'available' | 'rented' | 'maintenance' | 'reserved' | 'retired';
+export type RentalComplianceStatus = 'verified' | 'exempt' | 'unverified';
+export type RentalVehicleStatus = 'available' | 'rented' | 'maintenance' | 'reserved' | 'retired' | 'published' | 'unpublished';
 
 export type RentalDocumentType =
   | 'revenue_license'
@@ -30,6 +31,7 @@ export interface AdminVehicleListItem {
   status: RentalVehicleStatus;
   approval_status: RentalApprovalStatus;
   verification_status: RentalVerificationStatus;
+  compliance_status?: RentalComplianceStatus;
   primary_image_url?: string;
   created_at: string;
 }
@@ -64,6 +66,7 @@ export interface AdminVehicleDetailResponse {
   status: RentalVehicleStatus;
   approval_status: RentalApprovalStatus;
   verification_status: RentalVerificationStatus;
+  compliance_status?: RentalComplianceStatus;
   reviewed_at?: string;
   reviewed_by?: number;
   rejection_reason?: string;
@@ -73,6 +76,7 @@ export interface AdminVehicleDetailResponse {
   primary_image_url?: string;
   documents_count: number;
   verified_documents_count: number;
+  active_unit_ids?: number[];
   rate_plans_count?: number;
   created_at?: string;
   updated_at?: string;
@@ -93,7 +97,10 @@ export interface AdminVehicleReviewResponse {
 }
 
 export interface AdminVehicleDocumentItem {
-  id: number;
+  id: number | string;
+  unit_id?: number;
+  unit_label?: string;
+  review_status?: 'pending' | 'verified' | 'rejected';
   vehicle_id: number;
   document_type: RentalDocumentType;
   document_url: string;
@@ -121,6 +128,8 @@ export interface AdminRentalFleetSummaryResponse {
   pending_approval: number;
   approved_vehicles: number;
   verified_vehicles: number;
+  exempt_vehicles?: number;
+  unverified_vehicles?: number;
   rejected_vehicles: number;
   total_providers: number;
 }

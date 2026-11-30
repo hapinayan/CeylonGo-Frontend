@@ -131,4 +131,14 @@ describe('AdminArtisansService', () => {
 
     mockAuthService.isDemoSession = () => false;
   });
+  it('reports separate approval and publication counts without an authenticity claim', () => {
+    service.getArtisanKPIs().subscribe((summary) => {
+      expect(summary.approved_count).toBe(5);
+      expect(summary.published_count).toBe(3);
+      expect(summary.verified_count).toBe(0);
+    });
+    httpTesting.expectOne((request) => request.url.endsWith('/admin/listing-directory'))
+      .flush({ items: [], counts: { approved: 5, pending: 1 }, active: 4, published: 3 });
+  });
+
 });

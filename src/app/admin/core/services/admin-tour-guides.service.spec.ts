@@ -128,4 +128,13 @@ describe('AdminTourGuidesService', () => {
 
     mockAuthService.isDemoSession = () => false;
   });
+  it('uses public eligibility for Published Listings and makes no credential claim', () => {
+    service.getTourGuideKPIs().subscribe((summary) => {
+      expect(summary.active_guides).toBe(3);
+      expect(summary.verified_guides).toBe(0);
+    });
+    httpTesting.expectOne((request) => request.url.endsWith('/admin/listing-directory'))
+      .flush({ items: [], counts: { approved: 5, pending: 1 }, active: 4, published: 3 });
+  });
+
 });

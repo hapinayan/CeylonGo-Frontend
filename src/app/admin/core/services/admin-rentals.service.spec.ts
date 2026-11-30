@@ -251,20 +251,41 @@ describe('AdminRentalsService', () => {
     expect(res.approval_status).toBe('approved');
   });
 
-  it('should reject separate document verification in live MVP mode', async () => {
-    let errorThrown: any = null;
-    try {
-      await new Promise((resolve, reject) => {
-        service.verifyRentalDocument(1, 101, true, 'Valid revenue license').subscribe({
-          next: resolve,
-          error: reject,
-        });
-      });
-    } catch (err) {
-      errorThrown = err;
-    }
+  it('keeps compliance totals independent of listing approvals', async () => {
+    const summary = new Promise<import('../models/admin-rentals.models').AdminRentalFleetSummaryResponse>((resolve, reject) => {
+      service.getFleetSummary().subscribe({ next: resolve, error: reject });
+    });
+    httpMock.expectOne((request) => request.url === environment.apiBaseUrl + '/admin/listing-directory')
+      .flush({ items: [], counts: { approved: 32, pending: 3 }, providers: 2,
+        compliance_counts: { verified: 1, exempt: 11, unverified: 23 } });
+    expect(await summary).toMatchObject({
+      approved_vehicles: 32, verified_vehicles: 1, exempt_vehicles: 11, unverified_vehicles: 23,
+    });
+  });
 
-    expect(errorThrown).toBeTruthy();
-    expect(errorThrown.message).toContain('unavailable in the MVP');
+  it('loads actual evidence and submits explicit per-file review decisions', async () => {
+    const base = environment.apiBaseUrl + '/admin/listings/1';
+    const insurance = { id: 'file-1', kind: 'insurance', unit_id: 42, review_status: 'pending' };
+    const documents = new Promise<AdminVehicleDocumentItem[]>((resolve, reject) => {
+      service.getRentalDocuments(1).subscribe({ next: resolve, error: reject });
+    });
+    httpMock.expectOne(base).flush({
+      listing: { units: [{ id: 42, label: 'Motorbike A', is_active: true }] },
+      details: { files: [insurance] },
+    });
+    expect(await documents).toMatchObject([{ unit_id: 42, unit_label: 'Motorbike A',
+      document_type: 'insurance_certificate', review_status: 'pending', is_verified: false }]);
+
+    for (const verified of [true, false]) {
+      const status = verified ? 'verified' : 'rejected';
+      const update = new Promise<AdminVehicleDocumentItem>((resolve, reject) => {
+        service.verifyRentalDocument(1, 'file-1', verified).subscribe({ next: resolve, error: reject });
+      });
+      const request = httpMock.expectOne(base + '/evidence/files/file-1/review');
+      expect(request.request.method).toBe('PATCH');
+      expect(request.request.body).toEqual({ status });
+      request.flush({ ...insurance, review_status: status });
+      expect(await update).toMatchObject({ review_status: status, is_verified: verified });
+    }
   });
 });
