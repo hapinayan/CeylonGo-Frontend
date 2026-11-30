@@ -255,4 +255,31 @@ describe('AiPlannerWorkspaceComponent', () => {
     confirmDelBtn.click();
     expect(aiServiceMock.deleteConversation).toHaveBeenCalledWith(11);
   });
+
+  it('submits Save Trip modal via DOM, shows success toast, and prevents duplicate saves', async () => {
+    component.onSendMessage('Plan a 3-day trip to Jaffna.');
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const el = fixture.nativeElement as HTMLElement;
+    const cardSaveBtn = el.querySelector('.btn-save') as HTMLButtonElement;
+    expect(cardSaveBtn).toBeTruthy();
+    cardSaveBtn.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const modalSubmitBtn = el.querySelector('.save-modal button[type="submit"]') as HTMLButtonElement;
+    expect(modalSubmitBtn).toBeTruthy();
+    modalSubmitBtn.click();
+    fixture.detectChanges();
+
+    expect(aiServiceMock.saveTrip).toHaveBeenCalledTimes(1);
+    expect(aiServiceMock.saveTrip).toHaveBeenCalledWith('Jaffna 3-Day Discovery', 301);
+    expect(cardSaveBtn.textContent?.trim()).toBe('Saved ✓');
+    expect(cardSaveBtn.disabled).toBe(true);
+    expect(el.querySelector('.ai-toast')?.textContent).toContain('Saved');
+
+    component.onOpenSaveTrip(sampleTurn);
+    expect(component.saveModalTurn()).toBeNull();
+  });
 });

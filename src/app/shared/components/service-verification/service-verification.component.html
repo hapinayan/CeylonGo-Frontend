@@ -96,6 +96,17 @@
           </select>
         </div>
 
+        @if (requiresComplianceUnit) {
+          <div class="field-group">
+            <label class="field-label" for="complianceUnit">Motorbike inventory unit</label>
+            <select id="complianceUnit" class="input-field" [(ngModel)]="selectedComplianceUnit">
+              <option [ngValue]="null">Select a motorbike</option>
+              @for (unit of inventoryUnits; track unit.id) {
+                <option [ngValue]="unit.id" [disabled]="!unit.is_active">{{ unit.label }}</option>
+              }
+            </select>
+          </div>
+        }
         <div class="field-group checkbox-group">
           <label class="checkbox-label">
             <input type="checkbox" [(ngModel)]="isRedacted" />
@@ -117,7 +128,7 @@
           class="file-input-hidden"
           (change)="onFileUpload($event)"
           accept=".pdf,.jpg,.jpeg,.png,.webp,.mp4"
-          [disabled]="isUploading || requiresRedactionConfirmation || isPreview()"
+          [disabled]="isUploading || requiresRedactionConfirmation || isPreview() || (requiresComplianceUnit && selectedComplianceUnit === null)"
         />
         <label for="docFileInput" class="dropzone-label">
           <div class="drop-icon">

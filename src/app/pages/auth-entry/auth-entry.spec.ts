@@ -2,10 +2,10 @@ import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { Component } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter, Router } from '@angular/router';
-import { of, throwError } from 'rxjs';
+import { ActivatedRoute, provideRouter, Router } from '@angular/router';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 
+import { AuthModalService } from '../../core/services/auth-modal.service';
 import { AuthService } from '../../core/services/auth.service';
 import { AuthEntry } from './auth-entry';
 
@@ -16,126 +16,92 @@ describe('AuthEntry', () => {
   let component: AuthEntry;
   let fixture: ComponentFixture<AuthEntry>;
   let authService: AuthService;
+  let authModalService: AuthModalService;
   let router: Router;
 
-  beforeEach(async () => {
+  const setup = async (queryParams: Record<string, string> = {}) => {
     await TestBed.configureTestingModule({
       imports: [AuthEntry],
       providers: [
         AuthService,
+        AuthModalService,
         provideHttpClient(),
         provideHttpClientTesting(),
         provideRouter([
           { path: '', component: DummyComponent },
-          { path: 'login', component: DummyComponent },
-          { path: 'register', component: DummyComponent },
-          { path: 'login-success', component: DummyComponent },
           { path: 'auth', component: DummyComponent },
+          { path: 'ai-planner/chat/9', component: DummyComponent },
+          { path: 'provider/dashboard', component: DummyComponent },
         ]),
+        {
+          provide: ActivatedRoute,
+          useValue: {
+            snapshot: {
+              queryParamMap: {
+                get: (key: string) => queryParams[key] ?? null,
+              },
+            },
+          },
+        },
       ],
     }).compileComponents();
 
+    authService = TestBed.inject(AuthService);
+    authModalService = TestBed.inject(AuthModalService);
+    router = TestBed.inject(Router);
+  };
+
+  it('opens TravelerAuthModal with safe returnUrl when unauthenticated', async () => {
+    await setup({ returnUrl: '/ai-planner/chat/9' });
+    vi.spyOn(authService, 'isAuthenticated').mockReturnValue(false);
+
     fixture = TestBed.createComponent(AuthEntry);
     component = fixture.componentInstance;
-    authService = TestBed.inject(AuthService);
-    router = TestBed.inject(Router);
     fixture.detectChanges();
-  });
 
-  it('should initialize with invalid empty email form', () => {
-    expect(component.emailForm.valid).toBe(false);
-    expect(component.isLoading()).toBe(false);
-  });
-
-  it('should not call checkEmail if form is invalid', () => {
-    const checkSpy = vi.spyOn(authService, 'checkEmail');
-    component.continueWithEmail();
-    expect(checkSpy).not.toHaveBeenCalled();
-    expect(component.emailForm.get('email')?.touched).toBe(true);
-  });
-
-  it('should navigate to /login when email is registered', () => {
-    vi.spyOn(authService, 'checkEmail').mockReturnValue(
-      of({ email: 'traveler@ceylongo.com', is_registered: true })
-    );
-    const navSpy = vi.spyOn(router, 'navigate');
-
-    component.emailForm.setValue({ email: 'traveler@ceylongo.com' });
-    component.continueWithEmail();
-
-    expect(component.isLoading()).toBe(false);
-    expect(navSpy).toHaveBeenCalledWith(['/login'], {
-      queryParams: { email: 'traveler@ceylongo.com' },
+    expect(authModalService.isOpen()).toBe(true);
+    expect(authModalService.intentMode()).toBe('login');
+    expect(authModalService.pendingAction()).toEqual({
+      type: 'navigation',
+      route: '/ai-planner/chat/9',
     });
   });
 
-  it('should navigate to /register when email is not registered', () => {
-    vi.spyOn(authService, 'checkEmail').mockReturnValue(
-      of({ email: 'new@ceylongo.com', is_registered: false })
+  it('blocks unsafe or legacy auth returnUrl values', async () => {
+    await setup({ returnUrl: 'https://evil.example/phish' });
+    vi.spyOn(authService, 'isAuthenticated').mockReturnValue(false);
+
+    fixture = TestBed.createComponent(AuthEntry);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+
+    expect(authModalService.isOpen()).toBe(true);
+    expect(authModalService.pendingAction()).toBeNull();
+    expect(component.getSafeReturnUrl('/login-success')).toBeNull();
+    expect(component.getSafeReturnUrl('//evil.com')).toBeNull();
+    expect(component.getSafeReturnUrl('/ai-planner/chat/9?foo=1')).toBe(
+      '/ai-planner/chat/9?foo=1'
     );
-    const navSpy = vi.spyOn(router, 'navigate');
+  });
 
-    component.emailForm.setValue({ email: 'new@ceylongo.com' });
-    component.continueWithEmail();
-
-    expect(component.isLoading()).toBe(false);
-    expect(navSpy).toHaveBeenCalledWith(['/register'], {
-      queryParams: { email: 'new@ceylongo.com' },
+  it('redirects already-authenticated travelers directly to returnUrl', async () => {
+    await setup({ returnUrl: '/ai-planner/chat/9' });
+    vi.spyOn(authService, 'isAuthenticated').mockReturnValue(true);
+    vi.spyOn(authService, 'currentUser').mockReturnValue({
+      id: 14,
+      full_name: 'Traveler 01',
+      email: 'ceylongo.traveler01@example.com',
+      role: 'traveler',
+      is_active: true,
+      created_at: '',
     });
-  });
+    const navByUrlSpy = vi.spyOn(router, 'navigateByUrl');
 
-  it('should display rate limit message on 429 response', () => {
-    vi.spyOn(authService, 'checkEmail').mockReturnValue(
-      throwError(() => ({ status: 429, error: { detail: 'Too many requests' } }))
-    );
+    fixture = TestBed.createComponent(AuthEntry);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
 
-    component.emailForm.setValue({ email: 'spam@ceylongo.com' });
-    component.continueWithEmail();
-
-    expect(component.isLoading()).toBe(false);
-    expect(component.socialMessage()).toContain('Too many requests');
-  });
-
-  it('should display offline/server error message on status 0', () => {
-    vi.spyOn(authService, 'checkEmail').mockReturnValue(
-      throwError(() => ({ status: 0 }))
-    );
-
-    component.emailForm.setValue({ email: 'traveler@ceylongo.com' });
-    component.continueWithEmail();
-
-    expect(component.isLoading()).toBe(false);
-    expect(component.socialMessage()).toContain('Cannot connect to backend server');
-  });
-
-  it('should show coming soon message on WhatsApp click', () => {
-    component.continueWithWhatsApp();
-    expect(component.socialMessage()).toContain('WhatsApp Sign In is coming soon');
-  });
-
-  it('should close modal when clicking on backdrop', () => {
-    const navSpy = vi.spyOn(router, 'navigate');
-    const mockBackdropEvent = {
-      target: { classList: { contains: (cls: string) => cls === 'auth-page' } },
-    } as unknown as MouseEvent;
-
-    component.onBackdropClick(mockBackdropEvent);
-    expect(navSpy).toHaveBeenCalledWith(['/']);
-  });
-
-  it('should not close modal when clicking inside modal content', () => {
-    const navSpy = vi.spyOn(router, 'navigate');
-    const mockModalEvent = {
-      target: { classList: { contains: (cls: string) => false } },
-    } as unknown as MouseEvent;
-
-    component.onBackdropClick(mockModalEvent);
-    expect(navSpy).not.toHaveBeenCalled();
-  });
-
-  it('should navigate to / on closeModal()', () => {
-    const navSpy = vi.spyOn(router, 'navigate');
-    component.closeModal();
-    expect(navSpy).toHaveBeenCalledWith(['/']);
+    expect(navByUrlSpy).toHaveBeenCalledWith('/ai-planner/chat/9');
+    expect(authModalService.isOpen()).toBe(false);
   });
 });

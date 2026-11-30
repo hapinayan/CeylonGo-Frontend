@@ -157,4 +157,57 @@ describe('HomestayDiscovery', () => {
     component.applyModalFilters();
     expect(component.filterModalOpen()).toBe(false);
   });
+
+  it('should resolve relative homestay media URLs against backend origin', () => {
+    const mapped = homestayService.mapHomestayDetailsToSummary({
+      id: 150,
+      provider_id: 1,
+      category: 'homestay',
+      title: '[DEMO-P2] Jaffna Surfside Timber Stay',
+      description: 'Demo homestay',
+      district: 'Jaffna',
+      locality: 'Jaffna',
+      latitude: '9.6615',
+      longitude: '80.0255',
+      price: '8500.00',
+      currency: 'LKR',
+      property_type: 'guesthouse',
+      approval_status: 'approved',
+      is_active: true,
+      media: [
+        {
+          id: 148,
+          storage_key: 'mvp-photo/seed_demo_homestay_022.jpg',
+          sort_order: 0,
+          alt_text: 'Demo photo',
+          image_url: '/api/v1/listings/150/photos/148',
+        },
+      ],
+      units: [],
+      amenities: ['Wi-Fi'],
+      created_at: '2026-11-30T00:00:00Z',
+      host: { id: 1, business_name: 'Jaffna Host' },
+    });
+
+    expect(mapped.has_media).toBe(true);
+    expect(mapped.image_url).toBe('http://127.0.0.1:8000/api/v1/listings/150/photos/148');
+    expect(mapped.images).toEqual(['http://127.0.0.1:8000/api/v1/listings/150/photos/148']);
+  });
+
+  it('should request limit 50 and indicate when cursor pagination has more results', () => {
+    const getSpy = vi.spyOn(homestayService, 'getHomestays').mockReturnValue(
+      of({
+        items: component.homestays(),
+        next_before_id: 100,
+      })
+    );
+
+    component.fetchHomestays();
+    fixture.detectChanges();
+
+    expect(getSpy).toHaveBeenCalledWith(expect.objectContaining({ limit: 50 }));
+    expect(component.nextBeforeId()).toBe(100);
+    const compiled = fixture.nativeElement as HTMLElement;
+    expect(compiled.querySelector('.results-count-title')?.textContent).toContain('1+');
+  });
 });

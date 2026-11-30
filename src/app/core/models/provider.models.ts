@@ -236,6 +236,7 @@ export type EvidenceFileKind =
   | 'workshop'
   | 'activity_photo'
   | 'vehicle_registration'
+  | 'revenue_license'
   | 'insurance'
   | 'vehicle_photo'
   | 'other';

@@ -211,7 +211,7 @@
         <div class="results-header-bar">
           <div class="header-titles">
             <h1 class="results-count-title">
-              <span class="count-bold">{{ totalCount() }}</span> {{ totalCount() === 1 ? 'Homestay' : 'Homestays' }} in Sri Lanka
+              <span class="count-bold">{{ totalCount() }}@if (nextBeforeId() !== null) {+}</span> {{ totalCount() === 1 ? 'Homestay' : 'Homestays' }} in Sri Lanka
             </h1>
             <span class="results-location-subtitle">
               Showing stays in {{ locationQuery() || 'Sri Lanka' }}

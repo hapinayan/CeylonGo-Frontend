@@ -18,6 +18,7 @@ export interface AdminArtisanListingItem {
   province?: string;
   city: string;
   is_active: boolean;
+  is_published?: boolean;
   is_verified: boolean;
   is_featured: boolean;
   approval_status: ArtisanApprovalStatus;
@@ -70,6 +71,7 @@ export interface AdminArtisanReviewItem {
 export interface AdminArtisanBusinessKPIs {
   total_businesses: number;
   approved_count: number;
+  published_count?: number;
   pending_count: number;
   rejected_count: number;
   suspended_count: number;

@@ -182,6 +182,7 @@ export interface AiBookingDetailResponse {
 export interface AiSavedTrip {
   id: number;
   title: string;
+  conversation_id?: number | null;
   created_at: string;
   updated_at: string;
   itinerary: AiItinerary;

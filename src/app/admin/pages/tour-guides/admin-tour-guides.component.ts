@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, inject, OnDestroy, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, inject, OnDestroy, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { debounceTime, distinctUntilChanged, Subject, Subscription } from 'rxjs';
@@ -45,6 +45,7 @@ import { AdminTourGuideRejectDialogComponent } from './components/admin-tour-gui
 })
 export class AdminTourGuidesComponent implements OnInit, OnDestroy {
   private readonly tourGuidesService = inject(AdminTourGuidesService);
+  private readonly cdr = inject(ChangeDetectorRef);
 
   readonly canView = this.tourGuidesService.canViewGuides;
   readonly canReview = this.tourGuidesService.canReviewGuides;
@@ -71,7 +72,6 @@ export class AdminTourGuidesComponent implements OnInit, OnDestroy {
   selectedProvince = 'all';
   selectedDistrict = 'all';
   selectedApproval = 'all';
-  selectedVerification = 'all';
 
   provinceOptions: readonly AdminSelectOption[] = ADMIN_PROVINCE_FILTER_OPTIONS;
   districtOptions: readonly AdminSelectOption[] = ADMIN_DISTRICT_FILTER_OPTIONS;
@@ -82,13 +82,6 @@ export class AdminTourGuidesComponent implements OnInit, OnDestroy {
     { key: 'approved', label: 'Approved', badgeColor: '#10b981' },
     { key: 'rejected', label: 'Rejected', badgeColor: '#ef4444' },
     { key: 'suspended', label: 'Suspended', badgeColor: '#64748b' },
-  ];
-
-  readonly verificationOptions: readonly AdminSelectOption[] = [
-    { key: 'all', label: 'All Badges' },
-    { key: 'verified', label: 'Verified Badge', badgeColor: '#0284c7' },
-    { key: 'pending', label: 'Pending Verification', badgeColor: '#f59e0b' },
-    { key: 'unverified', label: 'Unverified', badgeColor: '#94a3b8' },
   ];
 
   readonly pageSizeOptions: readonly AdminSelectOption[] = [
@@ -132,6 +125,7 @@ export class AdminTourGuidesComponent implements OnInit, OnDestroy {
     this.tourGuidesService.getTourGuideKPIs().subscribe({
       next: (kpis) => {
         this.kpis = kpis;
+        this.cdr.markForCheck();
       },
       error: () => {
         // Non-blocking
@@ -147,7 +141,6 @@ export class AdminTourGuidesComponent implements OnInit, OnDestroy {
       page: this.currentPage,
       page_size: this.pageSize,
       approval_status: this.selectedApproval !== 'all' ? this.selectedApproval : undefined,
-      verification_status: this.selectedVerification !== 'all' ? this.selectedVerification : undefined,
       province: this.selectedProvince !== 'all' ? this.selectedProvince : undefined,
       district: this.selectedDistrict !== 'all' ? this.selectedDistrict : undefined,
       search: this.searchTerm.trim() || undefined,
@@ -159,10 +152,12 @@ export class AdminTourGuidesComponent implements OnInit, OnDestroy {
         this.totalItems = res.total;
         this.totalPages = res.total_pages;
         this.isLoading = false;
+        this.cdr.markForCheck();
       },
       error: (err) => {
         this.errorMessage = err?.message || 'Failed to load tour guide directory.';
         this.isLoading = false;
+        this.cdr.markForCheck();
       },
     });
   }
@@ -203,12 +198,6 @@ export class AdminTourGuidesComponent implements OnInit, OnDestroy {
 
   onApprovalChange(value: string | number): void {
     this.selectedApproval = String(value);
-    this.currentPage = 1;
-    this.loadGuides();
-  }
-
-  onVerificationChange(value: string | number): void {
-    this.selectedVerification = String(value);
     this.currentPage = 1;
     this.loadGuides();
   }

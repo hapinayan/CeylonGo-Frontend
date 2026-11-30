@@ -95,11 +95,10 @@ export class AdminRentalsComponent implements OnInit, OnDestroy {
   ];
 
   readonly verificationOptions: readonly AdminSelectOption<string>[] = [
-    { key: 'all', label: 'All Verifications' },
+    { key: 'all', label: 'All Compliance States' },
     { key: 'verified', label: 'Verified', badgeColor: 'green' },
     { key: 'unverified', label: 'Unverified', badgeColor: 'slate' },
-    { key: 'pending', label: 'Pending Audit', badgeColor: 'amber' },
-    { key: 'rejected', label: 'Rejected', badgeColor: 'red' },
+    { key: 'exempt', label: 'Exempt', badgeColor: 'slate' },
   ];
 
   readonly pageSizeOptions: readonly AdminSelectOption<number>[] = [
@@ -113,6 +112,8 @@ export class AdminRentalsComponent implements OnInit, OnDestroy {
   readonly kpiPending = signal<number>(0);
   readonly kpiApproved = signal<number>(0);
   readonly kpiVerified = signal<number>(0);
+  readonly kpiExempt = signal<number | null>(null);
+  readonly kpiUnverified = signal<number | null>(null);
   readonly kpiRejected = signal<number>(0);
 
   // Modals & Action Dialogs State
@@ -201,6 +202,8 @@ export class AdminRentalsComponent implements OnInit, OnDestroy {
         this.kpiPending.set(summary.pending_approval);
         this.kpiApproved.set(summary.approved_vehicles);
         this.kpiVerified.set(summary.verified_vehicles);
+        this.kpiExempt.set(summary.exempt_vehicles ?? null);
+        this.kpiUnverified.set(summary.unverified_vehicles ?? null);
         this.kpiRejected.set(summary.rejected_vehicles);
       },
       error: () => {
@@ -314,7 +317,7 @@ export class AdminRentalsComponent implements OnInit, OnDestroy {
   }
 
   // Document Verification
-  onVerifyDoc(event: { vehicleId: number; docId: number; isVerified: boolean }): void {
+  onVerifyDoc(event: { vehicleId: number; docId: number | string; isVerified: boolean }): void {
     if (!this.canVerifyDocs()) {
       this.errorMessage.set('HTTP 403 Forbidden: You do not have permission to verify documents.');
       return;
@@ -324,7 +327,7 @@ export class AdminRentalsComponent implements OnInit, OnDestroy {
     this.rentalsService.verifyRentalDocument(event.vehicleId, event.docId, event.isVerified).subscribe({
       next: (updatedDoc) => {
         this.isProcessingAction.set(false);
-        const docs = this.selectedVehicleDocs().map((d) => (d.id === updatedDoc.id ? updatedDoc : d));
+        const docs = this.selectedVehicleDocs().map((d) => (d.id === updatedDoc.id ? { ...d, ...updatedDoc } : d));
         this.selectedVehicleDocs.set(docs);
 
         // Update detail count
@@ -332,6 +335,14 @@ export class AdminRentalsComponent implements OnInit, OnDestroy {
         if (curr) {
           curr.verified_documents_count = docs.filter((d) => d.is_verified).length;
           this.selectedVehicle.set({ ...curr });
+          if (curr.compliance_status) {
+            this.rentalsService.getRental(curr.id).subscribe({
+              next: (detail) => {
+                if (this.selectedVehicle()?.id === detail.id) this.selectedVehicle.set(detail);
+              },
+              error: () => this.errorMessage.set('Could not refresh the compliance status.'),
+            });
+          }
         }
         this.loadVehicles();
         this.loadKPIs();

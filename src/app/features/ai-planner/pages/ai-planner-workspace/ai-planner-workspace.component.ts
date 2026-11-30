@@ -23,6 +23,7 @@ import {
   AiBookingProposal,
   AiConversationThread,
   AiListingResult,
+  AiSavedTrip,
   AiTurn,
   buildNaturalLanguageTripPrompt,
 } from '../../models/ai-planner.models';
@@ -81,9 +82,10 @@ export class AiPlannerWorkspaceComponent implements OnInit {
   saveTripTitleDraft = '';
   readonly isSavingTrip = signal(false);
   readonly savingTurnId = signal<number | null>(null);
+  readonly savedTripByTurn = signal<Record<number, AiSavedTrip | undefined>>({});
   readonly saveError = signal<string | null>(null);
 
-  readonly toast = signal<{ kind: 'info' | 'error'; message: string } | null>(null);
+  readonly toast = signal<{ kind: 'info' | 'error'; message: string; actionLabel?: string } | null>(null);
   private toastTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor() {
@@ -221,12 +223,38 @@ export class AiPlannerWorkspaceComponent implements OnInit {
       next: (items) => {
         this.turns.set(items);
         this.isLoadingMessages.set(false);
+        this.syncSavedTripsForTurns(conversationId, items);
         this.scrollToBottom();
       },
       error: (err) => {
         this.isLoadingMessages.set(false);
         this.messagesError.set(formatAiPlannerError(err, 'Could not load conversation messages.').message);
       },
+    });
+  }
+
+  private syncSavedTripsForTurns(conversationId: number, items: AiTurn[]): void {
+    if (!this.isTravelerAuthenticated || items.length === 0) return;
+    this.aiService.listSavedTrips(50, 0).subscribe({
+      next: (savedTrips) => {
+        const matched: Record<number, AiSavedTrip | undefined> = {};
+        for (const turn of items) {
+          if (!turn.itinerary) continue;
+          const found = savedTrips.find(
+            (trip) =>
+              (trip.conversation_id == null || trip.conversation_id === conversationId) &&
+              trip.itinerary?.plan?.title === turn.itinerary?.plan?.title &&
+              trip.itinerary?.plan?.days?.length === turn.itinerary?.plan?.days?.length,
+          );
+          if (found) {
+            matched[turn.id] = found;
+          }
+        }
+        if (Object.keys(matched).length > 0) {
+          this.savedTripByTurn.update((prev) => ({ ...prev, ...matched }));
+        }
+      },
+      error: () => {},
     });
   }
 
@@ -358,6 +386,10 @@ export class AiPlannerWorkspaceComponent implements OnInit {
       });
       return;
     }
+    if (this.savedTripByTurn()[turn.id]) {
+      this.showToast('info', 'This itinerary is already saved.', 'View Saved Trips');
+      return;
+    }
     this.saveError.set(null);
     this.saveTripTitleDraft = turn.itinerary?.plan?.title || this.activeThread()?.title || 'My Sri Lanka Trip';
     this.saveModalTurn.set(turn);
@@ -366,6 +398,11 @@ export class AiPlannerWorkspaceComponent implements OnInit {
   confirmSaveTrip(): void {
     const turn = this.saveModalTurn();
     if (!turn || this.isSavingTrip()) return;
+    if (this.savedTripByTurn()[turn.id]) {
+      this.saveModalTurn.set(null);
+      this.showToast('info', 'This itinerary is already saved.', 'View Saved Trips');
+      return;
+    }
     const title = this.saveTripTitleDraft.trim();
     if (!title) {
       this.saveError.set('Please enter a trip title.');
@@ -377,18 +414,28 @@ export class AiPlannerWorkspaceComponent implements OnInit {
     this.savingTurnId.set(turn.id);
 
     this.aiService.saveTrip(title, turn.id).subscribe({
-      next: () => {
+      next: (savedTrip) => {
         this.isSavingTrip.set(false);
         this.savingTurnId.set(null);
         this.saveModalTurn.set(null);
-        this.showToast('info', 'Trip saved to Saved Trips.');
+        this.savedTripByTurn.update((map) => ({
+          ...map,
+          [turn.id]: savedTrip,
+        }));
+        this.showToast('info', `Saved "${savedTrip.title}" to Saved Trips.`, 'View Saved Trips');
       },
       error: (err) => {
         this.isSavingTrip.set(false);
         this.savingTurnId.set(null);
-        this.saveError.set(formatAiPlannerError(err, 'Unable to save trip.').message);
+        const msg = formatAiPlannerError(err, 'Unable to save trip.').message;
+        this.saveError.set(msg);
+        this.showToast('error', msg);
       },
     });
+  }
+
+  openSavedTrips(): void {
+    this.router.navigate(['/ai-planner/saved']);
   }
 
   onModifyTrip(turn: AiTurn): void {
@@ -452,9 +499,9 @@ export class AiPlannerWorkspaceComponent implements OnInit {
     }, 30);
   }
 
-  private showToast(kind: 'info' | 'error', message: string): void {
-    this.toast.set({ kind, message });
+  private showToast(kind: 'info' | 'error', message: string, actionLabel?: string): void {
+    this.toast.set({ kind, message, actionLabel });
     if (this.toastTimer) clearTimeout(this.toastTimer);
-    this.toastTimer = setTimeout(() => this.toast.set(null), 4000);
+    this.toastTimer = setTimeout(() => this.toast.set(null), 5000);
   }
 }

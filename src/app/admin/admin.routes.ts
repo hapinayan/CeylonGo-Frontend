@@ -11,6 +11,12 @@ export const ADMIN_ROUTES: Routes = [
       import('./pages/auth/login/admin-login.component').then((m) => m.AdminLoginComponent),
   },
   {
+    path: 'activate',
+    canActivate: [adminGuestGuard],
+    loadComponent: () =>
+      import('./pages/auth/activate/admin-activate.component').then((m) => m.AdminActivateComponent),
+  },
+  {
     path: '',
     canActivate: [adminAuthGuard],
     loadComponent: () =>

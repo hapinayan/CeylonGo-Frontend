@@ -11,7 +11,6 @@
           {{ listing.approval_status | uppercase }}
         </span>
         <span class="badge-featured" *ngIf="listing.is_featured">Featured Guild</span>
-        <span class="badge-verified" *ngIf="listing.is_verified">Verified Craft</span>
       </div>
       <button type="button" class="close-btn" (click)="onClose()" aria-label="Close modal">&times;</button>
     </header>
@@ -25,7 +24,7 @@
         Showcase Items ({{ products.length }})
       </button>
       <button type="button" class="tab-btn" [class.active]="activeTab === 'reviews'" (click)="activeTab = 'reviews'">
-        Customer Reviews ({{ reviews.length }})
+        Customer Reviews
       </button>
     </nav>
 
@@ -35,10 +34,10 @@
       <div *ngIf="activeTab === 'details'" class="tab-content">
         <section class="section">
           <h3 class="section-title">Craft Heritage & Description</h3>
-          <p class="desc-text">{{ listing.description || 'Authentic Sri Lankan handicraft and artisanal workshop.' }}</p>
+          <p class="desc-text">{{ listing.description || 'No description provided.' }}</p>
           <div class="meta-row">
             <span class="chip-craft">Craft: {{ listing.craft_category | uppercase }}</span>
-            <span class="chip-status" [class.active]="listing.is_active">{{ listing.is_active ? 'Public Catalog: Active' : 'Public Catalog: Inactive' }}</span>
+            <span class="chip-status" [class.active]="listing.is_published ?? (listing.is_active && listing.approval_status === 'approved')">{{ (listing.is_published ?? (listing.is_active && listing.approval_status === 'approved')) ? 'Published' : 'Unpublished' }}</span>
           </div>
         </section>
 
@@ -72,10 +71,6 @@
             <div class="key-value">
               <span class="label">Approval:</span>
               <span class="value">{{ listing.approval_status | titlecase }}</span>
-            </div>
-            <div class="key-value">
-              <span class="label">Verification:</span>
-              <span class="value">{{ listing.is_verified ? 'Verified' : 'Pending' }}</span>
             </div>
             <div class="key-value">
               <span class="label">Featured:</span>
@@ -162,7 +157,7 @@
         </div>
         <ng-template #noReviews>
           <div class="empty-state">
-            <p>No customer reviews logged for this artisan workshop.</p>
+            <p>Artisan customer reviews are unavailable in the MVP.</p>
           </div>
         </ng-template>
       </div>

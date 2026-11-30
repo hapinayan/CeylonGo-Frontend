@@ -160,7 +160,7 @@ export class HomestayDiscovery implements OnInit {
       min_price: this.minPrice(),
       max_price: this.maxPrice(),
       amenities: this.selectedAmenities(),
-      limit: 20,
+      limit: 50,
       before_id: beforeId ?? undefined,
     };
 

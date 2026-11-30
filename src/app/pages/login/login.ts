@@ -112,9 +112,15 @@ export class Login implements OnInit {
           return this.authService.getCurrentUser().pipe(
             catchError(() => of(response.user)),
             tap(() => {
-              this.router.navigate(['/login-success'], {
-                state: { email },
-              });
+              const rawReturnUrl = this.route.snapshot.queryParamMap.get('returnUrl');
+              const safeReturnUrl =
+                rawReturnUrl &&
+                rawReturnUrl.startsWith('/') &&
+                !rawReturnUrl.startsWith('//') &&
+                !rawReturnUrl.includes(':')
+                  ? rawReturnUrl
+                  : '/';
+              this.router.navigateByUrl(safeReturnUrl);
             })
           );
         }),

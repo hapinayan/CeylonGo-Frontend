@@ -40,9 +40,8 @@
       <span class="kpi-sub">Across 9 provinces</span>
     </div>
     <div class="kpi-card kpi-success">
-      <span class="kpi-label">Approved & Active</span>
+      <span class="kpi-label">Approved Listings</span>
       <span class="kpi-value">{{ kpis.approved_count }}</span>
-      <span class="kpi-sub">Published to public catalog</span>
     </div>
     <div class="kpi-card kpi-warning">
       <span class="kpi-label">Pending Moderation</span>
@@ -50,9 +49,9 @@
       <span class="kpi-sub">Awaiting verification</span>
     </div>
     <div class="kpi-card kpi-info">
-      <span class="kpi-label">Verified Crafts</span>
-      <span class="kpi-value">{{ kpis.verified_count }}</span>
-      <span class="kpi-sub">Authenticity certified</span>
+      <span class="kpi-label">Published Listings</span>
+      <span class="kpi-value">{{ kpis.published_count ?? 0 }}</span>
+      <span class="kpi-sub">Visible in Traveler discovery</span>
     </div>
   </section>
 
@@ -121,7 +120,6 @@
             <th>Craft Category</th>
             <th>Location</th>
             <th>Catalog Status</th>
-            <th>Badge</th>
             <th>Featured</th>
             <th>Approval</th>
             <th class="text-right">Actions</th>
@@ -142,13 +140,9 @@
               <span class="cell-location">{{ a.city }}, {{ a.district }}</span>
             </td>
             <td>
-              <span class="dot-status" [class.dot-active]="a.is_active">
-                {{ a.is_active ? 'Active' : 'Hidden' }}
+              <span class="dot-status" [class.dot-active]="a.is_published ?? (a.is_active && a.approval_status === 'approved')">
+                {{ (a.is_published ?? (a.is_active && a.approval_status === 'approved')) ? 'Published' : 'Unpublished' }}
               </span>
-            </td>
-            <td>
-              <span class="badge-pill" *ngIf="a.is_verified">Verified</span>
-              <span class="text-muted" *ngIf="!a.is_verified">Standard</span>
             </td>
             <td>
               <span class="star-featured" *ngIf="a.is_featured">&#9733; Featured</span>
@@ -182,14 +176,14 @@
             </td>
           </tr>
           <tr *ngIf="listings.length === 0 && !isLoading">
-            <td colspan="8" class="empty-cell">
+            <td colspan="7" class="empty-cell">
               <div class="empty-state">
                 <p>No artisan businesses match your filter criteria.</p>
               </div>
             </td>
           </tr>
           <tr *ngIf="isLoading">
-            <td colspan="8" class="loading-cell">
+            <td colspan="7" class="loading-cell">
               <div class="loading-state">
                 <span>Loading artisan workshop directory...</span>
               </div>

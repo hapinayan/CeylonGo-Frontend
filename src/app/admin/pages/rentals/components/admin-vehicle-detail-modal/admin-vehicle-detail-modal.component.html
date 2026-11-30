@@ -31,15 +31,15 @@
           </span>
         </div>
         <div class="strip-item">
-          <span class="strip-label">Verification</span>
-          <span class="badge-verify" [ngClass]="'verify-' + vehicle.verification_status">
-            {{ vehicle.verification_status | uppercase }}
+          <span class="strip-label">Compliance</span>
+          <span class="badge-verify" [ngClass]="'verify-' + (vehicle.compliance_status || vehicle.verification_status)">
+            {{ (vehicle.compliance_status || vehicle.verification_status) | uppercase }}
           </span>
         </div>
         <div class="strip-item">
-          <span class="strip-label">Fleet Status</span>
-          <span class="badge-avail" [ngClass]="'avail-' + vehicle.status">
-            {{ vehicle.status | titlecase }}
+          <span class="strip-label">Listing Visibility</span>
+          <span class="badge-avail" [ngClass]="(vehicle.status === 'published' || vehicle.status === 'available') ? 'avail-available' : 'avail-retired'">
+            {{ (vehicle.status === 'published' || vehicle.status === 'available') ? 'Published' : 'Unpublished' }}
           </span>
         </div>
         <div class="strip-item">
@@ -54,7 +54,7 @@
         <div class="specs-grid">
           <div class="spec-item">
             <span class="spec-label">License Plate</span>
-            <span class="spec-val font-mono">{{ vehicle.license_plate || 'Not Applicable (Bicycle)' }}</span>
+            <span class="spec-val font-mono">{{ vehicle.vehicle_type === 'bicycle' ? 'Not applicable' : (vehicle.license_plate || 'Not provided') }}</span>
           </div>
           <div class="spec-item">
             <span class="spec-label">Model Year</span>
@@ -139,12 +139,13 @@
             <div class="doc-icon">📄</div>
             <div class="doc-info">
               <span class="doc-title">{{ getDocName(doc.document_type) }}</span>
+              <span class="doc-meta" *ngIf="doc.unit_label || doc.unit_id">{{ doc.unit_label || ('Unit #' + doc.unit_id) }}</span>
               <span class="doc-meta" *ngIf="doc.expiry_date">Expires: {{ doc.expiry_date }}</span>
               <span class="doc-notes" *ngIf="doc.verification_notes">{{ doc.verification_notes }}</span>
             </div>
             <div class="doc-status">
               <span class="doc-badge" [class.badge-verified]="doc.is_verified" [class.badge-unverified]="!doc.is_verified">
-                {{ doc.is_verified ? 'Verified' : 'Pending Verification' }}
+                {{ doc.is_verified ? 'Verified' : (doc.review_status === 'rejected' ? 'Rejected' : 'Pending Verification') }}
               </span>
             </div>
             <div class="doc-actions">
@@ -158,15 +159,18 @@
               </button>
               <button
                 type="button"
-                *ngIf="canVerifyDocs"
+                *ngIf="canVerifyDocs && (doc.unit_id || doc.document_url)"
                 class="btn-doc-toggle"
                 [class.btn-verify]="!doc.is_verified"
                 [class.btn-unverify]="doc.is_verified"
-                (click)="onToggleDocVerify(doc)"
+                (click)="onReviewDoc(doc, !doc.is_verified)"
                 [disabled]="isProcessing"
               >
-                {{ doc.is_verified ? 'Mark Unverified' : 'Mark Verified' }}
+                {{ doc.is_verified ? 'Reject' : 'Verify' }}
               </button>
+              <button type="button" class="btn-doc-toggle btn-unverify"
+                *ngIf="canVerifyDocs && doc.unit_id && doc.review_status === 'pending'"
+                [disabled]="isProcessing" (click)="onReviewDoc(doc, false)">Reject</button>
             </div>
           </div>
         </div>
@@ -216,46 +220,5 @@
     </div>
   </div>
 
-  <!-- Document Preview Sub-Modal -->
-  <div class="sub-modal-backdrop" *ngIf="selectedDocumentForPreview" (click)="closeDocPreview()">
-    <div class="sub-modal-card" (click)="$event.stopPropagation()">
-      <div class="sub-modal-header">
-        <h4>{{ getDocName(selectedDocumentForPreview.document_type) }}</h4>
-        <button type="button" class="btn-close" (click)="closeDocPreview()">&times;</button>
-      </div>
-      <div class="sub-modal-body">
-        <div class="doc-preview-viewer">
-          <svg viewBox="0 0 320 220" width="100%" height="220" class="doc-mock-svg">
-            <rect width="320" height="220" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2"/>
-            <text x="20" y="35" font-family="sans-serif" font-size="14" font-weight="bold" fill="#0369a1">
-              DEMOCRATIC SOCIALIST REPUBLIC OF SRI LANKA
-            </text>
-            <text x="20" y="60" font-family="sans-serif" font-size="12" font-weight="bold" fill="#0f172a">
-              {{ getDocName(selectedDocumentForPreview.document_type) | uppercase }}
-            </text>
-            <line x1="20" y1="70" x2="300" y2="70" stroke="#0284c7" stroke-width="1.5"/>
-            <text x="20" y="95" font-family="monospace" font-size="11" fill="#334155">
-              Registration No: {{ vehicle.license_plate || 'WP-BIKE-2026' }}
-            </text>
-            <text x="20" y="115" font-family="sans-serif" font-size="11" fill="#334155">
-              Vehicle: {{ vehicle.vehicle_name }}
-            </text>
-            <text x="20" y="135" font-family="sans-serif" font-size="11" fill="#334155">
-              Registered Owner: {{ vehicle.provider_business_name }}
-            </text>
-            <text x="20" y="155" font-family="sans-serif" font-size="11" fill="#334155">
-              Valid Period: 2026-01-01 to 2026-12-31
-            </text>
-            <rect x="20" y="175" width="90" height="26" rx="4" [attr.fill]="selectedDocumentForPreview.is_verified ? '#dcfce7' : '#fef3c7'"/>
-            <text x="28" y="192" font-family="sans-serif" font-size="10" font-weight="bold" [attr.fill]="selectedDocumentForPreview.is_verified ? '#166534' : '#92400e'">
-              {{ selectedDocumentForPreview.is_verified ? 'OFFICIALLY VERIFIED' : 'PENDING AUDIT' }}
-            </text>
-          </svg>
-        </div>
-      </div>
-      <div class="sub-modal-footer">
-        <button type="button" class="btn btn-secondary" (click)="closeDocPreview()">Close Preview</button>
-      </div>
-    </div>
-  </div>
+  <p role="alert" *ngIf="documentError">{{ documentError }}</p>
 </div>
