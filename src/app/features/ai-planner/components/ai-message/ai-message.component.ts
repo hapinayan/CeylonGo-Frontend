@@ -99,6 +99,7 @@ import { AiServiceCardComponent } from '../ai-service-card/ai-service-card.compo
             <app-ai-itinerary-card
               [itinerary]="itin"
               [isSaving]="savingTurnId === turn.id"
+              [isSaved]="isSaved"
               (saveTrip)="saveTripRequested.emit(turn)"
               (modifyTrip)="modifyTripRequested.emit(turn)"
               (askAi)="askAiRequested.emit(turn)"
@@ -409,6 +410,7 @@ export class AiMessageComponent {
   @Input({ required: true }) turn!: AiTurn;
   @Input() extraProposal: AiBookingProposal | null = null;
   @Input() savingTurnId: number | null = null;
+  @Input() isSaved = false;
   @Input() bookingBusy = false;
 
   @Output() saveTripRequested = new EventEmitter<AiTurn>();

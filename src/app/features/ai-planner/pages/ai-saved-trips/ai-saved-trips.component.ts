@@ -3,10 +3,17 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
+import { AiBookingProposalCardComponent } from '../../components/ai-booking-proposal-card/ai-booking-proposal-card.component';
+import { AiBookingQuoteModalComponent } from '../../components/ai-booking-quote-modal/ai-booking-quote-modal.component';
 import { AiItineraryCardComponent } from '../../components/ai-itinerary-card/ai-itinerary-card.component';
 import { AiSavedTripCardComponent } from '../../components/ai-saved-trip-card/ai-saved-trip-card.component';
 import { AiServiceCardComponent } from '../../components/ai-service-card/ai-service-card.component';
-import { AiSavedTrip } from '../../models/ai-planner.models';
+import {
+  AiBookingDetailResponse,
+  AiBookingProposal,
+  AiListingResult,
+  AiSavedTrip,
+} from '../../models/ai-planner.models';
 import { AiPlannerService, formatAiPlannerError } from '../../services/ai-planner.service';
 
 @Component({
@@ -19,6 +26,8 @@ import { AiPlannerService, formatAiPlannerError } from '../../services/ai-planne
     AiSavedTripCardComponent,
     AiItineraryCardComponent,
     AiServiceCardComponent,
+    AiBookingQuoteModalComponent,
+    AiBookingProposalCardComponent,
   ],
   template: `
     <main class="saved-trips-page">
@@ -29,7 +38,12 @@ import { AiPlannerService, formatAiPlannerError } from '../../services/ai-planne
               <a routerLink="/ai-planner/saved" class="sub-nav-link">&larr; All Saved Trips</a>
               <h1>{{ activeTrip()?.title || 'Saved Trip Details' }}</h1>
             </div>
-            <a routerLink="/ai-planner" class="btn-primary-link">Open AI Chat</a>
+            <a
+              [routerLink]="openChatRoute()"
+              class="btn-primary-link"
+            >
+              {{ activeTrip()?.conversation_id ? 'Open AI Chat' : 'Start New AI Chat' }}
+            </a>
           </header>
 
           @if (isLoading()) {
@@ -40,14 +54,38 @@ import { AiPlannerService, formatAiPlannerError } from '../../services/ai-planne
               <button type="button" class="btn-primary" (click)="loadTripDetail(selectedTripId()!)">Retry</button>
             </div>
           } @else if (activeTrip(); as trip) {
-            <app-ai-itinerary-card [itinerary]="trip.itinerary" [showActions]="false" />
+            @if (!trip.conversation_id) {
+              <div class="info-banner" role="status">
+                The original AI conversation for this saved trip is no longer available. You can still view and book services below, or start a new AI chat.
+              </div>
+            }
+
+            <app-ai-itinerary-card
+              [itinerary]="trip.itinerary"
+              [showActions]="false"
+              (listingSelected)="onBookWithAi($event)"
+            />
+
+            @if (activeProposal(); as proposal) {
+              <section class="saved-proposal-section" aria-label="Booking Quote Proposal">
+                <app-ai-booking-proposal-card
+                  [proposal]="proposal"
+                  (bookingCreated)="onBookingCreated($event)"
+                  (modifyRequested)="onModifyProposal(proposal)"
+                  (proposalCancelled)="activeProposal.set(null)"
+                />
+              </section>
+            }
 
             @if (trip.itinerary.listings.length > 0) {
               <section class="saved-services-section">
                 <h2>Recommended CeylonGo Services</h2>
                 <div class="services-grid">
                   @for (item of trip.itinerary.listings; track item.listing_id) {
-                    <app-ai-service-card [listing]="item" />
+                    <app-ai-service-card
+                      [listing]="item"
+                      (bookWithAi)="onBookWithAi($event)"
+                    />
                   }
                 </div>
               </section>
@@ -88,6 +126,12 @@ import { AiPlannerService, formatAiPlannerError } from '../../services/ai-planne
           }
         }
       </div>
+
+      <app-ai-booking-quote-modal
+        [listing]="quoteTargetListing()"
+        (closed)="quoteTargetListing.set(null)"
+        (proposalReady)="onProposalReady($event)"
+      />
 
       @if (deleteTarget(); as candidate) {
         <div class="confirm-backdrop" role="dialog" aria-modal="true" aria-labelledby="delete-trip-title" (click)="deleteTarget.set(null)">
@@ -264,6 +308,19 @@ import { AiPlannerService, formatAiPlannerError } from '../../services/ai-planne
       font-weight: 600;
       cursor: pointer;
     }
+
+    .info-banner {
+      padding: 0.75rem 1rem;
+      border-radius: 10px;
+      border: 1px solid #bfdbfe;
+      background: #eff6ff;
+      color: #1e3a8a;
+      font-size: 0.88rem;
+    }
+
+    .saved-proposal-section {
+      margin-top: 0.5rem;
+    }
   `],
 })
 export class AiSavedTripsComponent implements OnInit {
@@ -279,6 +336,9 @@ export class AiSavedTripsComponent implements OnInit {
 
   readonly deleteTarget = signal<AiSavedTrip | null>(null);
   readonly isDeleting = signal(false);
+  readonly quoteTargetListing = signal<AiListingResult | null>(null);
+  readonly activeProposal = signal<AiBookingProposal | null>(null);
+  readonly confirmedBooking = signal<AiBookingDetailResponse | null>(null);
 
   ngOnInit(): void {
     this.route.paramMap.subscribe((params) => {
@@ -334,6 +394,33 @@ export class AiSavedTripsComponent implements OnInit {
         this.errorMessage.set(formatAiPlannerError(err, 'Could not rename saved trip.').message);
       },
     });
+  }
+
+  openChatRoute(): (string | number)[] {
+    const convId = this.activeTrip()?.conversation_id;
+    return convId ? ['/ai-planner/chat', convId] : ['/ai-planner'];
+  }
+
+  onBookWithAi(listing: AiListingResult): void {
+    this.quoteTargetListing.set(listing);
+  }
+
+  onProposalReady(proposal: AiBookingProposal): void {
+    this.quoteTargetListing.set(null);
+    this.activeProposal.set(proposal);
+  }
+
+  onModifyProposal(proposal: AiBookingProposal): void {
+    const match = this.activeTrip()?.itinerary.listings.find(
+      (item) => item.listing_id === proposal.quote.listing_id,
+    );
+    if (match) {
+      this.quoteTargetListing.set(match);
+    }
+  }
+
+  onBookingCreated(detail: AiBookingDetailResponse): void {
+    this.confirmedBooking.set(detail);
   }
 
   confirmDelete(trip: AiSavedTrip): void {

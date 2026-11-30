@@ -3,8 +3,6 @@ import { Routes } from '@angular/router';
 
 import { Home } from './pages/home/home';
 import { AuthEntry } from './pages/auth-entry/auth-entry';
-import { Login } from './pages/login/login';
-import { Register } from './pages/register/register';
 import { providerAuthGuard } from './core/guards/provider-auth.guard';
 import { travelerAuthGuard } from './core/guards/traveler-auth.guard';
 
@@ -250,30 +248,30 @@ export const routes: Routes = [
     component: Home
   },
 
-  // AUTH ENTRY
+  // AUTH ENTRY (LIVE BACKEND-INTEGRATED TRAVELER AUTH MODAL)
   {
     path: 'auth',
     component: AuthEntry
   },
 
-  // LOGIN
+  // LEGACY AUTH ROUTES REDIRECTED TO LIVE AUTH ENTRY
   {
     path: 'login',
-    component: Login
+    redirectTo: 'auth',
+    pathMatch: 'full'
   },
 
-  // REGISTER
   {
     path: 'register',
-    component: Register
+    redirectTo: 'auth',
+    pathMatch: 'full'
   },
 
   // REGISTER SUCCESS
   {
     path: 'register-success',
-    loadComponent: () =>
-      import('./pages/register-success/register-success')
-        .then(m => m.RegisterSuccess)
+    redirectTo: 'auth',
+    pathMatch: 'full'
   },
 
   // TERMS AND CONDITIONS
@@ -292,12 +290,11 @@ export const routes: Routes = [
         .then(m => m.Privacy)
   },
 
-  // LOGIN SUCCESS
+  // LEGACY DEMO LOGIN SUCCESS DISABLED
   {
     path: 'login-success',
-    loadComponent: () =>
-      import('./pages/login-success/login-success')
-        .then(m => m.LoginSuccess)
+    redirectTo: '',
+    pathMatch: 'full'
   },
 
   // FORGOT PASSWORD

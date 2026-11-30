@@ -1016,7 +1016,11 @@ export class TravelerAuthModal implements OnDestroy {
             console.error('Error executing pending auth action callback:', err);
           }
         } else if (pendingAction.route && this.isSafeInternalRoute(pendingAction.route)) {
-          this.router.navigate([pendingAction.route], { queryParams: pendingAction.queryParams });
+          if (pendingAction.queryParams) {
+            this.router.navigate([pendingAction.route], { queryParams: pendingAction.queryParams });
+          } else {
+            this.router.navigateByUrl(pendingAction.route);
+          }
         }
       } else {
         const currentUrl = this.router.url;
@@ -1035,6 +1039,11 @@ export class TravelerAuthModal implements OnDestroy {
   private isSafeInternalRoute(url: string): boolean {
     if (!url || typeof url !== 'string') return false;
     const trimmed = url.trim();
-    return trimmed.startsWith('/') && !trimmed.startsWith('//') && !trimmed.includes(':');
+    return (
+      trimmed.startsWith('/') &&
+      !trimmed.startsWith('//') &&
+      !trimmed.startsWith('/\\') &&
+      !trimmed.includes(':')
+    );
   }
 }

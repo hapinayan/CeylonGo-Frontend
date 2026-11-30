@@ -72,20 +72,15 @@ describe('App Routing Configuration', () => {
     expect(authRoute?.component).toBe(AuthEntry);
   });
 
-  it('should navigate to "/login" and resolve Login component', async () => {
+  it('should redirect legacy "/login", "/register", and "/login-success" routes away from demo auth', async () => {
     await router.navigateByUrl('/login');
-    expect(router.url).toBe('/login');
+    expect(router.url).toBe('/auth');
 
-    const loginRoute = routes.find((r) => r.path === 'login');
-    expect(loginRoute?.component).toBe(Login);
-  });
-
-  it('should navigate to "/register" and resolve Register component', async () => {
     await router.navigateByUrl('/register');
-    expect(router.url).toBe('/register');
+    expect(router.url).toBe('/auth');
 
-    const registerRoute = routes.find((r) => r.path === 'register');
-    expect(registerRoute?.component).toBe(Register);
+    await router.navigateByUrl('/login-success');
+    expect(router.url).toBe('/');
   });
 
   it('should redirect unknown wildcard routes ("/**") to "/homestays"', async () => {

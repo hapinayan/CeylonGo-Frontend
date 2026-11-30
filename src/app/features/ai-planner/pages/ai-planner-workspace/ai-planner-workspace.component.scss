@@ -303,6 +303,9 @@
   bottom: 1.25rem;
   right: 1.25rem;
   z-index: 1250;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
   padding: 0.7rem 1rem;
   border-radius: 10px;
   background: #082b5c;
@@ -310,6 +313,17 @@
   font-size: 0.86rem;
 
   &.error { background: #b91c1c; }
+
+  .toast-action {
+    border: none;
+    border-radius: 6px;
+    padding: 0.28rem 0.6rem;
+    background: #ffffff;
+    color: #082b5c;
+    font-size: 0.78rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
 }
 
 @keyframes pulse {
