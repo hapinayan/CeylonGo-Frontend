@@ -66,6 +66,7 @@
               [turn]="turn"
               [extraProposal]="attachedProposalsByTurn()[turn.id] ?? null"
               [savingTurnId]="savingTurnId()"
+              [isSaved]="!!savedTripByTurn()[turn.id]"
               (saveTripRequested)="onOpenSaveTrip($event)"
               (modifyTripRequested)="onModifyTrip($event)"
               (askAiRequested)="onAskAi()"
@@ -117,7 +118,7 @@
 
 @if (saveModalTurn(); as turnTarget) {
   <div class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="save-trip-title" (click)="saveModalTurn.set(null)">
-    <form class="save-modal" (click)="$event.stopPropagation()" (submit)="$event.preventDefault(); confirmSaveTrip()">
+    <form class="save-modal" (click)="$event.stopPropagation()" (ngSubmit)="confirmSaveTrip()">
       <header class="modal-head">
         <h2 id="save-trip-title">Save Trip Itinerary</h2>
         <button type="button" class="close-x" (click)="saveModalTurn.set(null)" aria-label="Close save dialog">&times;</button>
@@ -149,6 +150,9 @@
 
 @if (toast(); as t) {
   <div class="ai-toast" [class.error]="t.kind === 'error'" role="status">
-    {{ t.message }}
+    <span>{{ t.message }}</span>
+    @if (t.actionLabel) {
+      <button type="button" class="toast-action" (click)="openSavedTrips()">{{ t.actionLabel }}</button>
+    }
   </div>
 }

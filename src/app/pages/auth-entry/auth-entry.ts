@@ -1,202 +1,98 @@
-import { HttpErrorResponse } from '@angular/common/http';
-import { Component, inject, OnInit, signal } from '@angular/core';
-import {
-  FormBuilder,
-  ReactiveFormsModule,
-  Validators,
-} from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { Component, effect, inject, OnInit } from '@angular/core';
+import { ActivatedRoute, Router } from '@angular/router';
 
-import { environment } from '../../../environments/environment';
+import { AuthModalService } from '../../core/services/auth-modal.service';
 import { AuthService } from '../../core/services/auth.service';
+import { TravelerAuthModal } from '../../shared/components/traveler-auth-modal/traveler-auth-modal';
+
+const BLOCKED_RETURN_PREFIXES = [
+  '/auth',
+  '/login',
+  '/register',
+  '/login-success',
+  '/register-success',
+];
 
 @Component({
   selector: 'app-auth-entry',
   standalone: true,
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [TravelerAuthModal],
   templateUrl: './auth-entry.html',
   styleUrl: './auth-entry.css',
 })
 export class AuthEntry implements OnInit {
-  private readonly fb = inject(FormBuilder);
+  private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly authService = inject(AuthService);
+  private readonly authModalService = inject(AuthModalService);
 
-  readonly isLoading = signal(false);
-  readonly socialMessage = signal('');
+  private modalOpenedByEntry = false;
 
-  emailForm = this.fb.group({
-    email: [
-      '',
-      [
-        Validators.required,
-        Validators.email,
-        Validators.maxLength(254),
-      ],
-    ],
-  });
-
-  ngOnInit(): void {
-    this.initGoogleIdentityServices();
-  }
-
-  /**
-   * Initialize Google Identity Services if client ID and window.google are present.
-   */
-  private initGoogleIdentityServices(): void {
-    if (typeof window === 'undefined') {
-      return;
-    }
-    const googleObj = (window as unknown as { google?: any })?.google;
-    if (environment.googleClientId && googleObj?.accounts?.id) {
-      googleObj.accounts.id.initialize({
-        client_id: environment.googleClientId,
-        callback: (response: { credential?: string }) => {
-          if (response?.credential) {
-            this.handleGoogleCredential(response.credential);
+  constructor() {
+    effect(() => {
+      const isOpen = this.authModalService.isOpen();
+      if (this.modalOpenedByEntry && !isOpen) {
+        this.modalOpenedByEntry = false;
+        queueMicrotask(() => {
+          if (
+            this.router.url.startsWith('/auth') &&
+            !this.router.getCurrentNavigation() &&
+            !this.authService.isAuthenticated()
+          ) {
+            this.router.navigate(['/']);
           }
-        },
-      });
-    }
-  }
-
-  // EMAIL LOGIN / REGISTER VIA REAL BACKEND (/api/v1/auth/check-email)
-  continueWithEmail(): void {
-    this.socialMessage.set('');
-
-    if (this.isLoading()) {
-      return;
-    }
-
-    if (this.emailForm.invalid) {
-      this.emailForm.markAllAsTouched();
-      return;
-    }
-
-    const email = (this.emailForm.value.email ?? '').trim().toLowerCase();
-
-    this.isLoading.set(true);
-
-    this.authService.checkEmail(email).subscribe({
-      next: (response) => {
-        this.isLoading.set(false);
-        if (response.is_registered) {
-          this.router.navigate(['/login'], {
-            queryParams: { email },
-          });
-        } else {
-          this.router.navigate(['/register'], {
-            queryParams: { email },
-          });
-        }
-      },
-      error: (err: HttpErrorResponse) => {
-        this.isLoading.set(false);
-        if (err.status === 429) {
-          this.socialMessage.set(
-            'Too many requests. Please wait a moment and try again.'
-          );
-        } else if (err.status === 0) {
-          this.socialMessage.set(
-            'Cannot connect to backend server. Please verify it is running on http://127.0.0.1:8000.'
-          );
-        } else {
-          this.socialMessage.set(
-            err.error?.detail ||
-              'Unable to verify email address. Please try again.'
-          );
-        }
-      },
-    });
-  }
-
-  // GOOGLE SIGN-IN VIA GOOGLE IDENTITY SERVICES (/api/v1/auth/google)
-  continueWithGoogle(): void {
-    this.socialMessage.set('');
-
-    if (!environment.googleClientId) {
-      this.socialMessage.set(
-        'Google Sign-In is configured on the backend. Set GOOGLE_CLIENT_ID in environment.ts to enable Google Identity Services in development.'
-      );
-      return;
-    }
-
-    const googleObj = (window as unknown as { google?: any })?.google;
-    if (!googleObj?.accounts?.id) {
-      this.socialMessage.set(
-        'Google Identity Services is loading. Please check your internet connection and try again.'
-      );
-      return;
-    }
-
-    this.isLoading.set(true);
-    googleObj.accounts.id.initialize({
-      client_id: environment.googleClientId,
-      callback: (response: { credential?: string }) => {
-        if (response?.credential) {
-          this.handleGoogleCredential(response.credential);
-        } else {
-          this.isLoading.set(false);
-        }
-      },
-    });
-
-    googleObj.accounts.id.prompt((notification: any) => {
-      if (notification?.isNotDisplayed?.() || notification?.isSkippedMoment?.()) {
-        this.isLoading.set(false);
+        });
       }
     });
   }
 
-  private handleGoogleCredential(credential: string): void {
-    this.isLoading.set(true);
-    this.authService.loginWithGoogle(credential).subscribe({
-      next: (res) => {
-        this.isLoading.set(false);
-        this.router.navigate(['/login-success'], {
-          state: { email: res.user.email },
-        });
-      },
-      error: (err: HttpErrorResponse) => {
-        this.isLoading.set(false);
-        if (err.status === 403) {
-          this.socialMessage.set('Account is inactive. Please contact support.');
-        } else if (err.status === 409) {
-          this.socialMessage.set(
-            'This email is already associated with another Google account.'
-          );
-        } else {
-          this.socialMessage.set(
-            err.error?.detail || 'Google sign-in failed. Please try again.'
-          );
-        }
-      },
-    });
-  }
+  ngOnInit(): void {
+    const rawReturnUrl = this.route.snapshot.queryParamMap.get('returnUrl');
+    const safeReturnUrl = this.getSafeReturnUrl(rawReturnUrl);
 
-  // APPLE - REMOVED FROM TEMPLATE PER SPEC (PRESERVED AS HELPER)
-  continueWithApple(): void {
-    this.socialMessage.set(
-      'Apple Sign In is available in frontend demo mode only. Real authentication will be connected later.'
-    );
-  }
-
-  // WHATSAPP - UI-ONLY COMING SOON PER SPEC
-  continueWithWhatsApp(): void {
-    this.socialMessage.set(
-      'WhatsApp Sign In is coming soon. Please continue with Email or Google.'
-    );
-  }
-
-  // CLOSE MODAL
-  closeModal(): void {
-    this.router.navigate(['/']);
-  }
-
-  // BACKDROP CLICK HANDLER
-  onBackdropClick(event: MouseEvent): void {
-    if ((event.target as HTMLElement)?.classList.contains('auth-page')) {
-      this.closeModal();
+    if (this.authService.isAuthenticated()) {
+      const user = this.authService.currentUser();
+      if (user?.role === 'provider') {
+        this.router.navigate(['/provider/dashboard']);
+      } else {
+        this.router.navigateByUrl(safeReturnUrl ?? '/');
+      }
+      return;
     }
+
+    const modeParam = this.route.snapshot.queryParamMap.get('mode');
+    const mode: 'login' | 'register' = modeParam === 'register' ? 'register' : 'login';
+
+    this.modalOpenedByEntry = true;
+    this.authModalService.open(
+      mode,
+      undefined,
+      safeReturnUrl ? { type: 'navigation', route: safeReturnUrl } : undefined,
+    );
+
+    const email = this.route.snapshot.queryParamMap.get('email')?.trim().toLowerCase();
+    if (email) {
+      this.authModalService.userEmail.set(email);
+    }
+  }
+
+  getSafeReturnUrl(url: string | null): string | null {
+    if (!url || typeof url !== 'string') {
+      return null;
+    }
+    const trimmed = url.trim();
+    if (
+      !trimmed.startsWith('/') ||
+      trimmed.startsWith('//') ||
+      trimmed.startsWith('/\\') ||
+      trimmed.includes(':')
+    ) {
+      return null;
+    }
+    const pathOnly = trimmed.split('?')[0].split('#')[0].toLowerCase();
+    if (BLOCKED_RETURN_PREFIXES.some((prefix) => pathOnly === prefix || pathOnly.startsWith(`${prefix}/`))) {
+      return null;
+    }
+    return trimmed;
   }
 }

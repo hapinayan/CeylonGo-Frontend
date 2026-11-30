@@ -41,8 +41,14 @@ import { AiRouteMapComponent } from '../ai-route-map/ai-route-map.component';
 
         @if (showActions) {
           <div class="itin-actions">
-            <button type="button" class="btn-save" (click)="saveTrip.emit()" [disabled]="isSaving">
-              {{ isSaving ? 'Saving...' : 'Save Trip' }}
+            <button
+              type="button"
+              class="btn-save"
+              [class.is-saved]="isSaved"
+              (click)="saveTrip.emit()"
+              [disabled]="isSaving || isSaved"
+            >
+              {{ isSaving ? 'Saving...' : isSaved ? 'Saved ✓' : 'Save Trip' }}
             </button>
             <button type="button" class="btn-action" (click)="modifyTrip.emit()">Modify Trip</button>
             <button type="button" class="btn-action" (click)="askAi.emit()">Ask AI</button>
@@ -175,6 +181,7 @@ export class AiItineraryCardComponent {
   @Input({ required: true }) itinerary!: AiItinerary;
   @Input() showActions = true;
   @Input() isSaving = false;
+  @Input() isSaved = false;
 
   @Output() saveTrip = new EventEmitter<void>();
   @Output() modifyTrip = new EventEmitter<void>();
