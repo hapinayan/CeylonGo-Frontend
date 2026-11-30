@@ -10,7 +10,7 @@
         </ol>
       </nav>
       <h1 class="page-title">Tour Guide Management</h1>
-      <p class="page-subtitle">Inspect professional licenses, language competencies, verification badges and operational statuses.</p>
+      <p class="page-subtitle">Review tour guide listings and their publication status.</p>
     </div>
     <div class="header-right">
       <button type="button" class="btn-refresh" (click)="refreshData()" [disabled]="isLoading">
@@ -40,19 +40,14 @@
       <span class="kpi-sub">Across all 25 districts</span>
     </div>
     <div class="kpi-card kpi-success">
-      <span class="kpi-label">Active & Available</span>
+      <span class="kpi-label">Published Listings</span>
       <span class="kpi-value">{{ kpis.active_guides }}</span>
-      <span class="kpi-sub">Open for tourist bookings</span>
+      <span class="kpi-sub">Visible in Traveler discovery</span>
     </div>
     <div class="kpi-card kpi-warning">
       <span class="kpi-label">Pending Review</span>
       <span class="kpi-value">{{ kpis.pending_approval }}</span>
       <span class="kpi-sub">Awaiting admin review</span>
-    </div>
-    <div class="kpi-card kpi-info">
-      <span class="kpi-label">Verified Badges</span>
-      <span class="kpi-value">{{ kpis.verified_guides }}</span>
-      <span class="kpi-sub">SLTDA-accredited guides</span>
     </div>
   </section>
 
@@ -95,13 +90,6 @@
         ></app-admin-select>
 
         <app-admin-select
-          ariaLabel="Filter by Verification Badge"
-          [options]="verificationOptions"
-          [value]="selectedVerification"
-          (valueChange)="onVerificationChange($event)"
-        ></app-admin-select>
-
-        <app-admin-select
           ariaLabel="Items per page"
           [options]="pageSizeOptions"
           [value]="pageSize"
@@ -123,8 +111,7 @@
             <th>Experience</th>
             <th>Rating</th>
             <th>Approval</th>
-            <th>Badge</th>
-            <th>Credentials</th>
+            <th>Publication</th>
             <th class="text-right">Actions</th>
           </tr>
         </thead>
@@ -160,20 +147,7 @@
                 {{ g.approval_status | uppercase }}
               </span>
             </td>
-            <td>
-              <span class="badge-pill" *ngIf="g.verification_status === 'verified'">Verified</span>
-              <span class="badge-pill pill-pending" *ngIf="g.verification_status === 'pending'">Pending</span>
-              <span class="text-muted" *ngIf="g.verification_status === 'unverified'">None</span>
-            </td>
-            <td>
-              <span class="cred-chip" *ngIf="g.pending_credentials_count > 0">
-                {{ g.pending_credentials_count }} to verify
-              </span>
-              <span class="cred-chip chip-ok" *ngIf="g.pending_credentials_count === 0 && g.approved_credentials_count > 0">
-                {{ g.approved_credentials_count }} verified
-              </span>
-              <span class="text-muted" *ngIf="g.pending_credentials_count === 0 && g.approved_credentials_count === 0">0</span>
-            </td>
+            <td>{{ (g.is_published ?? (g.is_active && g.approval_status === 'approved')) ? 'Published' : 'Unpublished' }}</td>
             <td class="text-right actions-cell">
               <button type="button" class="btn-action btn-inspect" (click)="openDetail(g.id)">
                 Inspect
@@ -197,14 +171,14 @@
             </td>
           </tr>
           <tr *ngIf="guides.length === 0 && !isLoading">
-            <td colspan="9" class="empty-cell">
+            <td colspan="8" class="empty-cell">
               <div class="empty-state">
                 <p>No tour guides match your search or filter criteria.</p>
               </div>
             </td>
           </tr>
           <tr *ngIf="isLoading">
-            <td colspan="9" class="loading-cell">
+            <td colspan="8" class="loading-cell">
               <div class="loading-state">
                 <span>Loading tour guide directory...</span>
               </div>

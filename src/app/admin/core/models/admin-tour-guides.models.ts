@@ -79,6 +79,7 @@ export interface AdminTourGuideListItem {
   verification_status: TourGuideVerificationStatus;
   is_active: boolean;
   is_available: boolean;
+  is_published?: boolean;
   years_of_experience: number;
   rating_average?: number;
   review_count: number;
@@ -115,6 +116,7 @@ export interface AdminTourGuideDetailResponse {
     approval_status: TourGuideApprovalStatus;
     verification_status: TourGuideVerificationStatus;
     is_active: boolean;
+    is_published?: boolean;
     rating_average?: number;
     review_count: number;
     cancellation_policy?: string;

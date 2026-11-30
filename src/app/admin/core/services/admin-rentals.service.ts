@@ -27,16 +27,44 @@ import {
  * Strictly integrates with backend app/routers/admin_rentals.py.
  * Strictly separates motor vehicle documents from non-motorized bicycle requirements.
  */
+interface ListingEvidence {
+  id: string;
+  kind: string;
+  unit_id?: number;
+  review_status?: 'pending' | 'verified' | 'rejected';
+  reviewed_at?: string;
+}
+
+function rentalDocument(vehicleId: number, file: ListingEvidence): AdminVehicleDocumentItem {
+  return {
+    id: file.id,
+    vehicle_id: vehicleId,
+    unit_id: file.unit_id,
+    document_type: file.kind === 'insurance' ? 'insurance_certificate'
+      : file.kind === 'revenue_license' ? 'revenue_license' : 'other',
+    document_url: '',
+    is_verified: file.review_status === 'verified',
+    review_status: file.review_status,
+    verified_at: file.review_status === 'verified' ? file.reviewed_at : undefined,
+  };
+}
+
 function rental(r: ListingReview) {
   const l = r.listing;
-  return { ...l, vehicle_name: l.title, vehicle_type: l.category as AdminVehicleListItem['vehicle_type'],
+  const files: ListingEvidence[] = r.details['files'] ?? [];
+  return { ...l, license_plate: r.details['rental']?.license_plate,
+    active_unit_ids: (l.units ?? []).filter((unit) => unit.is_active).map((unit) => unit.id),
+    vehicle_name: l.title, vehicle_type: l.category as AdminVehicleListItem['vehicle_type'],
     provider_business_name: r.provider.business_name, provider_phone: r.provider.phone,
     provider_approval_status: r.provider.verification_status, price_per_day: Number(l.price),
-    status: (l.is_active ? 'available' : 'retired') as AdminVehicleListItem['status'],
+    status: (r.is_published ? 'published' : 'unpublished') as AdminVehicleListItem['status'],
     approval_status: l.approval_status as AdminVehicleListItem['approval_status'],
-    verification_status: listingVerificationStatus(r), city: l.locality, reviewed_at: r.decided_at ?? undefined,
+    verification_status: listingVerificationStatus(r),
+    compliance_status: r.compliance_status ?? (l.category === 'bicycle' ? 'exempt' : 'unverified'),
+    city: l.locality, reviewed_at: r.decided_at ?? undefined,
     rejection_reason: r.decision_reason ?? undefined, images_count: l.media?.length ?? 0,
-    documents_count: r.details['files']?.length ?? 0, verified_documents_count: 0 };
+    documents_count: files.length,
+    verified_documents_count: files.filter((file) => file.review_status === 'verified').length };
 }
 
 @Injectable({
@@ -144,6 +172,10 @@ export class AdminRentalsService {
   /**
    * Retrieves all documents associated with a vehicle.
    */
+  inspectRentalDocument(vehicleId: number, fileId: string) {
+    return this.directory.evidenceFile(vehicleId, fileId);
+  }
+
   getRentalDocuments(vehicleId: number): Observable<AdminVehicleDocumentItem[]> {
     const user = this.adminAuthService.currentUser();
     if (!canViewRentals(user)) {
@@ -160,7 +192,11 @@ export class AdminRentalsService {
       return of(docs);
     }
 
-    return throwError(() => new Error('Separate vehicle document verification is unavailable in the MVP.'));
+    return this.directory.detail(vehicleId, (review) => {
+      const files: ListingEvidence[] = review.details['files'] ?? [];
+      return files.map((file) => ({ ...rentalDocument(vehicleId, file),
+        unit_label: review.listing.units?.find((unit) => unit.id === file.unit_id)?.label }));
+    });
   }
 
   /**
@@ -168,7 +204,7 @@ export class AdminRentalsService {
    */
   verifyRentalDocument(
     vehicleId: number,
-    documentId: number,
+    documentId: number | string,
     isVerified: boolean,
     notes?: string
   ): Observable<AdminVehicleDocumentItem> {
@@ -184,15 +220,15 @@ export class AdminRentalsService {
         return throwError(() => new Error('Preview state service is unavailable in preview mode.'));
       }
       try {
-        const result = this.previewState.verifyRentalDocument(vehicleId, documentId, isVerified, notes, user);
+        const result = this.previewState.verifyRentalDocument(vehicleId, Number(documentId), isVerified, notes, user);
         return of(result);
       } catch (err) {
         return throwError(() => err);
       }
     }
 
-    const payload = { is_verified: isVerified, verification_notes: notes };
-    return throwError(() => new Error('Separate vehicle document verification is unavailable in the MVP.'));
+    return this.directory.reviewEvidence<ListingEvidence>(vehicleId, String(documentId),
+      isVerified ? 'verified' : 'rejected').pipe(map((file) => rentalDocument(vehicleId, file)));
   }
 
   /**
@@ -242,10 +278,13 @@ export class AdminRentalsService {
       return of(this.previewState.getRentalFleetSummary());
     }
 
-    return this.directory.list('rental', rental, { page_size: 1 }).pipe(map(({counts, providers}) => ({
+    return this.directory.list('rental', rental, { page_size: 1 }).pipe(map(({counts, providers, compliance_counts}) => ({
       total_vehicles: Object.values(counts).reduce((a,b) => a+b, 0), total_providers: providers,
       pending_approval: counts['pending'] ?? 0, approved_vehicles: counts['approved'] ?? 0,
-      verified_vehicles: counts['approved'] ?? 0, rejected_vehicles: counts['rejected'] ?? 0,
+      verified_vehicles: compliance_counts?.verified ?? 0,
+      exempt_vehicles: compliance_counts?.exempt ?? 0,
+      unverified_vehicles: compliance_counts?.unverified ?? 0,
+      rejected_vehicles: counts['rejected'] ?? 0,
     })));
   }
 }

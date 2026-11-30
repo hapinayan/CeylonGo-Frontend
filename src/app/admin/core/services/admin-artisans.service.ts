@@ -1,4 +1,4 @@
-import { AdminListingDirectoryService, ListingReview, listingVerificationStatus } from './admin-listing-directory.service';
+import { AdminListingDirectoryService, ListingReview } from './admin-listing-directory.service';
 import { computed, inject, Injectable } from '@angular/core';
 import { map, Observable, of, throwError } from 'rxjs';
 
@@ -25,8 +25,8 @@ function artisan(r: ListingReview): AdminArtisanListingItem {
   return { ...l, provider_profile_id: l.provider_id, city: l.locality,
     craft_category: r.details['artisan']?.craft_category ?? '',
     approval_status: l.approval_status as AdminArtisanListingItem['approval_status'],
-    is_verified: r.verification_status === 'approved', is_featured: false,
-    verification_status: listingVerificationStatus(r), reviewed_at: r.decided_at,
+    is_published: r.is_published === true, is_verified: false, is_featured: false,
+    verification_status: 'unverified', reviewed_at: r.decided_at,
     rejection_reason: r.decision_reason, provider_business_name: r.provider.business_name,
     phone: r.provider.phone, email: r.provider.email, products_count: r.details['products']?.length };
 }
@@ -138,11 +138,11 @@ export class AdminArtisansService {
   }
 
   getArtisanKPIs(): Observable<AdminArtisanBusinessKPIs> {
-    return this.directory.list('artisan', artisan, { page_size: 1 }).pipe(map(({counts}) => ({
+    return this.directory.list('artisan', artisan, { page_size: 1 }).pipe(map(({counts, published}) => ({
       total_businesses: Object.values(counts).reduce((a,b) => a+b, 0),
-      approved_count: counts['approved'] ?? 0, pending_count: counts['pending'] ?? 0,
+      approved_count: counts['approved'] ?? 0, published_count: published ?? 0, pending_count: counts['pending'] ?? 0,
       rejected_count: counts['rejected'] ?? 0, suspended_count: counts['suspended'] ?? 0,
-      verified_count: counts['approved'] ?? 0, featured_count: 0,
+      verified_count: 0, featured_count: 0,
     })));
   }
 }

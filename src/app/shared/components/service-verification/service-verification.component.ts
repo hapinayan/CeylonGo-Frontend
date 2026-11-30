@@ -93,6 +93,7 @@ const RENTAL_FILE_OPTIONS: { kind: EvidenceFileKind; label: string }[] = [
   { kind: 'vehicle_registration', label: 'Vehicle Registration Certificate' },
   { kind: 'ownership', label: 'Proof of Ownership / Lease Authorization' },
   { kind: 'authorization', label: 'Local Business / Authority Authorization' },
+  { kind: 'revenue_license', label: 'Motor Vehicle Revenue License' },
   { kind: 'insurance', label: 'Commercial Rental Insurance Certificate' },
   { kind: 'vehicle_photo', label: 'Private Fleet Inspection / Serial Photos' },
   { kind: 'business_certificate', label: 'Business Registration Certificate' },
@@ -124,6 +125,13 @@ export class ServiceVerificationComponent implements OnInit, OnChanges {
 
   @Input() category = 'homestay';
   @Input() listingId: number | null = null;
+  @Input() inventoryUnits: { id: number; label: string; is_active: boolean }[] = [];
+  selectedComplianceUnit: number | null = null;
+
+  get requiresComplianceUnit(): boolean {
+    return this.category === 'bike' &&
+      (this.selectedFileKind === 'revenue_license' || this.selectedFileKind === 'insurance');
+  }
   @Input() initialData?: Partial<VerificationDataState>;
 
   @Output() verificationChange = new EventEmitter<VerificationDataState>();
@@ -161,7 +169,9 @@ export class ServiceVerificationComponent implements OnInit, OnChanges {
     if (this.category === 'guide') return GUIDE_FILE_OPTIONS;
     if (this.category === 'artisan') return ARTISAN_FILE_OPTIONS;
     if (this.category === 'bike' || this.category === 'bicycle' || this.category === 'rental') {
-      return RENTAL_FILE_OPTIONS;
+      return RENTAL_FILE_OPTIONS.filter((option) =>
+        this.category === 'bike' || option.kind !== 'revenue_license'
+      );
     }
     return HOMESTAY_FILE_OPTIONS;
   }
@@ -277,7 +287,9 @@ export class ServiceVerificationComponent implements OnInit, OnChanges {
 
     if (this.listingId) {
       this.providerService
-        .uploadEvidenceFile(this.listingId, file, this.selectedFileKind, this.isRedacted)
+        .uploadEvidenceFile(this.listingId, file, this.selectedFileKind, this.isRedacted,
+          ...(this.requiresComplianceUnit && this.selectedComplianceUnit !== null
+            ? [this.selectedComplianceUnit] as [number] : []))
         .subscribe({
           next: (uploaded) => {
             this.uploadedFiles.update((files) => [

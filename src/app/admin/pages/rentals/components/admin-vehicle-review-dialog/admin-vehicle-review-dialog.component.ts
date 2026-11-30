@@ -43,6 +43,13 @@ export class AdminVehicleReviewDialogComponent implements OnInit {
     if (!this.isMotorized(this.vehicle.vehicle_type)) {
       return true; // Ordinary bicycles have no motorized licensing requirements
     }
+    if (this.vehicle.active_unit_ids) {
+      return this.vehicle.active_unit_ids.length > 0 && this.vehicle.active_unit_ids.every((id) =>
+        ['revenue_license', 'insurance_certificate'].every((kind) => this.documents.some((doc) =>
+          doc.unit_id === id && doc.document_type === kind && doc.review_status === 'verified'
+        ))
+      );
+    }
     const verifiedTypes = new Set(
       this.documents.filter((d) => d.is_verified).map((d) => d.document_type)
     );

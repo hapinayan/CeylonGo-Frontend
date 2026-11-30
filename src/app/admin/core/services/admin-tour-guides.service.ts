@@ -1,4 +1,4 @@
-import { AdminListingDirectoryService, ListingReview, listingVerificationStatus } from './admin-listing-directory.service';
+import { AdminListingDirectoryService, ListingReview } from './admin-listing-directory.service';
 import { computed, inject, Injectable } from '@angular/core';
 import { map, Observable, of, throwError } from 'rxjs';
 
@@ -26,7 +26,8 @@ function guide(r: ListingReview): AdminTourGuideListResponse['items'][number] {
     provider_name: r.provider.business_name, email: r.provider.email, base_city: l.locality,
     base_district: l.district, province: settings.province, daily_rate: Number(l.price),
     currency: l.currency, approval_status: l.approval_status as AdminTourGuideListResponse['items'][number]['approval_status'],
-    verification_status: listingVerificationStatus(r), is_active: l.is_active, is_available: l.is_active,
+    verification_status: 'unverified', is_active: l.is_active, is_available: false,
+    is_published: r.is_published === true,
     years_of_experience: settings.years_of_experience, review_count: 0,
     pending_credentials_count: 0, approved_credentials_count: 0, created_at: l.created_at };
 }
@@ -113,9 +114,9 @@ export class AdminTourGuidesService {
   }
 
   getTourGuideKPIs(): Observable<TourGuideKPIs> {
-    return this.directory.list('tour_guide', guide, { page_size: 1 }).pipe(map(({counts, active}) => ({
-      total_guides: Object.values(counts).reduce((a,b) => a+b, 0), active_guides: active,
-      pending_approval: counts['pending'] ?? 0, verified_guides: counts['approved'] ?? 0,
+    return this.directory.list('tour_guide', guide, { page_size: 1 }).pipe(map(({counts, published}) => ({
+      total_guides: Object.values(counts).reduce((a,b) => a+b, 0), active_guides: published ?? 0,
+      pending_approval: counts['pending'] ?? 0, verified_guides: 0,
     })));
   }
 }
