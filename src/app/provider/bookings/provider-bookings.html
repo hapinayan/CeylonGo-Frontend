@@ -250,7 +250,7 @@
                 </td>
                 <td>
                   <div class="action-btn-group">
-                    <button type="button" [disabled]="detailsLoading()" (click)="showDetails(b.id)">View details</button>
+                    <button type="button" class="btn-view-details" [disabled]="detailsLoading()" (click)="showDetails(b.id)">View details</button>
                     @if (b.status === 'pending') {
                       <button
                         type="button"
