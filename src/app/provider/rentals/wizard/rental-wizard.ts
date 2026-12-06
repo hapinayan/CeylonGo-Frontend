@@ -58,13 +58,12 @@ export class RentalWizard implements OnInit, OnDestroy {
   readonly previewQueryParams = this.previewService.queryParams;
 
   readonly steps = [
-    { num: 1, label: 'Basic Info' },
-    { num: 2, label: 'Location & Pickup' },
-    { num: 3, label: 'Photos & Specs' },
-    { num: 4, label: 'Pricing & Terms' },
-    { num: 5, label: 'Fleet & Availability' },
-    { num: 6, label: 'Verification' },
+    { num: 1, label: 'Service Details' },
+    { num: 2, label: 'Photos & Pricing' },
+    { num: 3, label: 'Verify & Submit' },
   ];
+
+  readonly showAdditionalStep2 = signal<boolean>(false);
 
   readonly bicycleSubtypes: readonly { value: RentalSubtype; label: string }[] = [
     { value: 'city', label: 'City Bicycle' },
@@ -444,8 +443,8 @@ export class RentalWizard implements OnInit, OnDestroy {
       return this.listingId();
     }
 
+    if (this.isSaving() || (!this.listingId() && !this.validateCurrentStep(1))) return null;
     this.isSaving.set(true);
-    this.errorMessage.set(null);
 
     try {
       let id = this.listingId();
@@ -480,16 +479,15 @@ export class RentalWizard implements OnInit, OnDestroy {
     if (!this.isPreview()) {
       const savedId = await this.ensureDraftAndSave();
       if (!savedId) return;
-      if (this.currentStep() === 4 && this.units().length === 0) {
-        // Ensure at least one starter unit exists when entering Step 5 if empty
+      if (this.currentStep() === 2 && this.units().length === 0) {
         await this.addFleetUnit(`${this.title.trim() || 'Vehicle'} #1`);
       }
-      if (this.currentStep() === 4) {
+      if (this.currentStep() === 2) {
         await this.loadAvailabilitySlots(savedId);
       }
     }
 
-    this.currentStep.update((s) => Math.min(6, s + 1));
+    this.currentStep.update((s) => Math.min(3, s + 1));
   }
 
   prevStep(): void {
@@ -498,35 +496,45 @@ export class RentalWizard implements OnInit, OnDestroy {
   }
 
   goToStep(step: number): void {
-    if (step < 1 || step > 6) return;
+    if (step < 1 || step > 3) return;
+    if (step > this.currentStep() && !this.listingId() && !this.isPreview()) {
+      void this.nextStep();
+      return;
+    }
     if (step > this.currentStep() && !this.validateCurrentStep()) return;
     this.errorMessage.set(null);
     this.currentStep.set(step);
   }
 
-  private validateCurrentStep(): boolean {
-    const step = this.currentStep();
+  async saveAndExit(): Promise<void> {
+    if (!this.isPreview() && !this.isSuspended()) {
+      if (!(await this.ensureDraftAndSave())) return;
+    }
+    void this.router.navigate(['/provider/listings'], {
+      queryParams: this.previewQueryParams(),
+    });
+  }
+
+  private validateCurrentStep(step = this.currentStep()): boolean {
     if (step === 1) {
       if (!this.title.trim()) {
-        this.errorMessage.set('Please enter a vehicle name or listing title.');
+        this.errorMessage.set('Please enter a rental service or vehicle name.');
         return false;
       }
       if (!this.description.trim()) {
-        this.errorMessage.set('Please add a brief description of the vehicle.');
+        this.errorMessage.set('Please add a short description.');
+        return false;
+      }
+      if (!this.district.trim() || !this.locality.trim()) {
+        this.errorMessage.set('Please select a district and enter the pickup town/city.');
+        return false;
+      }
+      if (!this.pickupName.trim()) {
+        this.errorMessage.set('Please provide a pickup location name.');
         return false;
       }
     }
     if (step === 2) {
-      if (!this.district.trim() || !this.locality.trim()) {
-        this.errorMessage.set('Please select a district and enter the pickup city/locality.');
-        return false;
-      }
-      if (!this.pickupName.trim()) {
-        this.errorMessage.set('Please provide a pickup point name.');
-        return false;
-      }
-    }
-    if (step === 4) {
       if (!(Number(this.pricePerDay) > 0)) {
         this.errorMessage.set('Please enter a valid daily rental rate in LKR.');
         return false;
@@ -730,6 +738,7 @@ export class RentalWizard implements OnInit, OnDestroy {
   }
 
   submitForVerification(): void {
+    if (this.isSubmitting()) return;
     if (this.isPreview()) {
       this.errorMessage.set('Listing submission is disabled in Preview Mode.');
       return;

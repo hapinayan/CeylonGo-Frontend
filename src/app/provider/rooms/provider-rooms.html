@@ -48,7 +48,7 @@
         >
           @for (l of listings(); track l.listing.id) {
             <option [value]="l.listing.id">
-              {{ l.listing.title }} ({{ l.listing.locality || l.listing.district }})
+              {{ propertyLabel(l) }}
             </option>
           }
         </select>
@@ -67,6 +67,8 @@
       <div class="spinner"></div>
       <span>Loading room inventory from backend...</span>
     </div>
+  } @else if (!error() && !rooms().length) {
+    <p role="status">{{ selectedListingId() ? "No rooms are registered for this property." : "No homestay properties are available." }}</p>
   } @else {
     <div class="rooms-grid">
       @for (room of rooms(); track room.id) {
@@ -103,10 +105,10 @@
                     <span class="block-icon">{{ slot.is_open ? '🟢' : '🔒' }}</span>
                     <div class="block-info">
                       <span class="block-dates">
-                        {{ slot.starts_at | date:'mediumDate' }} → {{ slot.ends_at | date:'mediumDate' }}
+                        {{ formatSriLankaDate(slot.starts_at) }} → {{ formatSriLankaDate(slot.ends_at) }}
                       </span>
                       <span class="block-reason">
-                        {{ slot.is_open ? 'Open for bookings' : 'Blocked' }} ? Capacity {{ slot.capacity }}
+                        {{ slot.is_open ? 'Open for bookings' : 'Blocked' }} · Capacity {{ slot.capacity }}
                         <button type="button" [disabled]="isPreview()" (click)="openBlockModal(room, slot)">Edit slot</button>
                       </span>
                     </div>

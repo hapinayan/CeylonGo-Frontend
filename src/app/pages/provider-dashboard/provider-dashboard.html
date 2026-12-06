@@ -61,7 +61,7 @@
               @for (booking of list.rows; track booking.id) {
                 <tr>
                   <td>{{ booking.booking_reference || '#' + booking.id }}</td>
-                  <td>{{ booking.traveler_contact?.full_name || contacts()[booking.id]?.full_name || '—' }}</td>
+                  <td>{{ booking.traveler_contact?.full_name || contacts()[booking.id]?.full_name || ('Traveler #' + booking.traveler_id) }}</td>
                   <td>{{ titles()[booking.listing_id] || 'Service #' + booking.listing_id }}</td>
                   <td>{{ booking.starts_at | date:'mediumDate':'+0530' }}</td>
                   <td>{{ formatLkr(booking.total_amount) }}</td>

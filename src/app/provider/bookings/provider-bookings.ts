@@ -303,6 +303,34 @@ export class ProviderBookings implements OnInit {
     return `#${booking.id}`;
   }
 
+  formatSriLankaDate(value: string): string {
+    if (!value) return '';
+    const utc = /(?:Z|[+-]\d{2}:\d{2})$/.test(value) ? value : value + 'Z';
+    const ms = Date.parse(utc);
+    if (!Number.isFinite(ms)) return value;
+    return new Intl.DateTimeFormat('en-US', {
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric',
+      timeZone: 'Asia/Colombo',
+    }).format(new Date(ms));
+  }
+
+  formatSriLankaDateTime(value: string): string {
+    if (!value) return '';
+    const utc = /(?:Z|[+-]\d{2}:\d{2})$/.test(value) ? value : value + 'Z';
+    const ms = Date.parse(utc);
+    if (!Number.isFinite(ms)) return value;
+    return new Intl.DateTimeFormat('en-US', {
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric',
+      hour: 'numeric',
+      minute: '2-digit',
+      timeZone: 'Asia/Colombo',
+    }).format(new Date(ms));
+  }
+
   formatAdventureSchedule(booking: HomestayBookingDetails): string {
     const start = new Date(booking.starts_at);
     const end = new Date(booking.ends_at);

@@ -400,8 +400,22 @@ export class RentalAvailability implements OnInit {
     }
   }
 
+  formatSriLankaDate(value: string): string {
+    if (!value) return '';
+    const utc = /(?:Z|[+-]\d{2}:\d{2})$/.test(value) ? value : value + 'Z';
+    const ms = Date.parse(utc);
+    if (!Number.isFinite(ms)) return value;
+    return new Intl.DateTimeFormat('en-US', {
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric',
+      timeZone: 'Asia/Colombo',
+    }).format(new Date(ms));
+  }
+
   slotDateSriLanka(iso: string): string {
-    const ms = Date.parse(iso);
+    const utc = /(?:Z|[+-]\d{2}:\d{2})$/.test(iso) ? iso : iso + 'Z';
+    const ms = Date.parse(utc);
     if (!Number.isFinite(ms)) return iso.slice(0, 10);
     return new Date(ms + 19_800_000).toISOString().slice(0, 10);
   }

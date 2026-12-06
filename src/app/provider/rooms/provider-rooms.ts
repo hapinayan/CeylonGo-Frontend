@@ -71,7 +71,10 @@ export class ProviderRooms implements OnInit {
       next: (items) => {
         this.listings.set(items);
         const requested = Number(this.route.snapshot.queryParamMap.get('listingId'));
-        const selected = items.find((item) => item.listing.id === requested) ?? items[0];
+        const selected = items.find((item) => item.listing.id === requested)
+          ?? items.find((item) => item.listing.title.trim() && item.rooms?.length)
+          ?? items.find((item) => item.listing.title.trim())
+          ?? items[0];
         this.selectedListingId.set(selected?.listing.id ?? null);
         if (selected) this.loadRoomsAndSlots(selected);
         else { this.rooms.set([]); this.slots.set([]); }
@@ -82,6 +85,14 @@ export class ProviderRooms implements OnInit {
         this.isLoading.set(false);
       },
     });
+  }
+
+  propertyLabel(item: ReviewListing): string {
+    const { id, title, locality, district } = item.listing;
+    const draft = item.verification_status === 'draft';
+    const name = title.trim() || (draft ? `Untitled Draft #${id}` : `Untitled Property #${id}`);
+    const place = locality?.trim() || district?.trim();
+    return name + (place ? ` (${place})` : '') + (draft && title.trim() ? ' ? Draft' : '');
   }
 
   onListingChange(listingIdStr: string): void {
@@ -209,6 +220,19 @@ export class ProviderRooms implements OnInit {
         this.isSavingBlock = false;
       },
     });
+  }
+
+  formatSriLankaDate(value: string): string {
+    if (!value) return '';
+    const utc = /(?:Z|[+-]\d{2}:\d{2})$/.test(value) ? value : value + 'Z';
+    const ms = Date.parse(utc);
+    if (!Number.isFinite(ms)) return value;
+    return new Intl.DateTimeFormat('en-US', {
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric',
+      timeZone: 'Asia/Colombo',
+    }).format(new Date(ms));
   }
 
   private localDate(value: string): string {

@@ -389,7 +389,7 @@
                     Review
                   </button>
                   <button
-                    *ngIf="canVerify()"
+                    *ngIf="isPreviewMode() && canVerify()"
                     type="button"
                     class="btn-action btn-verify"
                     (click)="openVerifyDialog(item)"

@@ -218,9 +218,9 @@
                     @if (isSlotScheduledBooking(b)) {
                       <span class="d-range">{{ formatAdventureSchedule(b) }}</span>
                     } @else if (isRentalBooking(b)) {
-                      <span class="d-range">{{ b.starts_at | date:'medium':'GMT+0530' }} → {{ b.ends_at | date:'medium':'GMT+0530' }}</span>
+                      <span class="d-range">{{ formatSriLankaDateTime(b.starts_at) }} → {{ formatSriLankaDateTime(b.ends_at) }}</span>
                     } @else {
-                      <span class="d-range">{{ b.starts_at | date:'mediumDate' }} → {{ b.ends_at | date:'mediumDate' }}</span>
+                      <span class="d-range">{{ formatSriLankaDate(b.starts_at) }} → {{ formatSriLankaDate(b.ends_at) }}</span>
                     }
                   </div>
                 </td>
@@ -312,7 +312,7 @@
       @if (detail.traveler_contact; as traveler) {
         <p>{{ traveler.full_name }} &middot; {{ traveler.email }} @if (traveler.phone) { &middot; {{ traveler.phone }} }</p>
       }
-      <p>{{ detail.starts_at | date:'medium':'+0530' }} &rarr; {{ detail.ends_at | date:'medium':'+0530' }}</p>
+      <p>{{ formatSriLankaDateTime(detail.starts_at) }} &rarr; {{ formatSriLankaDateTime(detail.ends_at) }}</p>
       <p>Quantity {{ detail.quantity }} &middot; {{ formatAmount(detail.total_amount) }}</p>
       <p>Booking: {{ detail.status | titlecase }}</p>
       <p>Payment: {{ paymentStatusLabel(detail) }} @if (paymentMethodLabel(detail)) { &middot; {{ paymentMethodLabel(detail) }} }</p>
@@ -365,7 +365,7 @@
                 @if (isSlotScheduledBooking(modalBooking)) {
                   {{ formatAdventureSchedule(modalBooking) }}
                 } @else {
-                  {{ modalBooking.starts_at | date:'mediumDate' }} → {{ modalBooking.ends_at | date:'mediumDate' }}
+                  {{ formatSriLankaDate(modalBooking.starts_at) }} → {{ formatSriLankaDate(modalBooking.ends_at) }}
                 }
               </span>
             </div>

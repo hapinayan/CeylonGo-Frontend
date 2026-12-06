@@ -97,6 +97,7 @@ export class AdminHomestaysComponent implements OnInit, OnDestroy {
   readonly selectedHomestay = signal<HomestayResponse | null>(null);
   readonly reviewingHomestay = signal<HomestayResponse | null>(null);
   readonly verifyingHomestay = signal<HomestayResponse | null>(null);
+  readonly isSubmittingReview = signal<boolean>(false);
 
   // Search Debouncing
   private searchSubject = new Subject<string>();
@@ -294,10 +295,12 @@ export class AdminHomestaysComponent implements OnInit, OnDestroy {
 
   submitReviewDecision(payload: HomestayReviewRequest): void {
     const homestay = this.reviewingHomestay();
-    if (!homestay) return;
+    if (!homestay || this.isSubmittingReview()) return;
 
+    this.isSubmittingReview.set(true);
     this.homestaysService.reviewHomestay(homestay.id, payload).subscribe({
       next: (updated) => {
+        this.isSubmittingReview.set(false);
         this.closeReviewDialog();
         this.successBanner.set(
           `Homestay #${updated.id} (${updated.name}) review status updated to '${updated.approval_status}'.`
@@ -307,6 +310,7 @@ export class AdminHomestaysComponent implements OnInit, OnDestroy {
         this.loadDashboardKPIs();
       },
       error: (err) => {
+        this.isSubmittingReview.set(false);
         const msg = err?.error?.detail || err?.message || 'Review action submission failed.';
         this.errorMessage.set(msg);
       },

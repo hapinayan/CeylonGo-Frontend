@@ -7,14 +7,14 @@
           <line x1="19" y1="12" x2="5" y2="12" />
           <polyline points="12 19 5 12 12 5" />
         </svg>
-        <span>Back to Categories</span>
+        <span>Add Service</span>
       </a>
-      <h1 class="wizard-title">Adventure &amp; Activities Setup</h1>
+      <h1 class="wizard-title">Adventure &amp; Experiences</h1>
       <div class="draft-meta">
         @if (isPreview()) {
           <span class="draft-pill">Preview Mode · Sample #{{ listingId() }}</span>
         } @else if (listingId()) {
-          <span class="draft-pill">Server Draft #{{ listingId() }}</span>
+          <span class="draft-pill">Draft #{{ listingId() }}</span>
         }
         <span class="status-pill status-{{ verificationStatus() }}">
           {{ verificationStatus() === 'more_evidence_required' ? 'More Evidence Required' : (verificationStatus() | titlecase) }}
@@ -27,10 +27,10 @@
         <button
           type="button"
           class="btn-save-draft"
-          (click)="saveDraftProgress()"
-          [disabled]="isSaving() || isSuspended() || isPreview()"
+          (click)="saveAndExit()"
+          [disabled]="isSaving() || isPreview()"
         >
-          {{ isPreview() ? 'Preview Only' : (isSaving() ? 'Saving...' : 'Save Progress') }}
+          {{ isSaving() ? 'Saving...' : 'Save & Exit' }}
         </button>
       }
     </div>
@@ -48,61 +48,34 @@
 
   @if (isSuspended()) {
     <div class="error-banner">
-      This listing is currently suspended and cannot be edited or submitted. Contact support if you need assistance.
+      This listing is currently suspended and cannot be edited or submitted.
     </div>
   }
 
   @if (isLoading()) {
     <div class="loading-card">
-      <p>Initializing server-side activity draft...</p>
+      <p>Loading your experience draft...</p>
     </div>
   } @else if (isSubmitted()) {
-    <!-- Success Screen -->
-    <div class="success-screen">
-      <div class="success-icon-wrap">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-          <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" stroke-linecap="round" stroke-linejoin="round" />
-          <polyline points="22 4 12 14.01 9 11.01" stroke-linecap="round" stroke-linejoin="round" />
-        </svg>
-      </div>
-      <h2 class="success-title">Activity Submitted for Verification</h2>
-      <p class="success-subtitle">
-        Your activity <strong>{{ title }}</strong> has been submitted for admin review. Once approved, you can publish it live from Manage Listings.
+    <div class="success-card">
+      <div class="success-icon">🎉</div>
+      <h2>Submitted for Admin Review</h2>
+      <p>
+        Your experience <strong>"{{ title }}"</strong> is now <strong>Pending Admin Review</strong>.
+        After approval, open My Services and select Publish Listing to make your service live.
       </p>
-
-      <div class="status-receipt-box">
-        <div class="receipt-row">
-          <span>Reference ID</span>
-          <strong>#{{ listingId() }}</strong>
-        </div>
-        <div class="receipt-row">
-          <span>Category</span>
-          <strong>{{ categoryLabel }}</strong>
-        </div>
-        <div class="receipt-row">
-          <span>Verification Status</span>
-          <strong class="text-warning">Pending Review</strong>
-        </div>
-        <div class="receipt-row">
-          <span>Publication Status</span>
-          <strong>Unpublished (Draft / Pending)</strong>
-        </div>
-      </div>
-
       <div class="success-actions">
-        <a routerLink="/provider/listings" [queryParams]="previewQueryParams()" class="btn-primary">Go to Manage Listings</a>
-        <a
-          routerLink="/provider/activities/availability"
-          [queryParams]="isPreview() ? { listingId: listingId(), preview: 'true' } : { listingId: listingId() }"
-          class="btn-outline"
-        >
-          Manage Availability Slots
+        <a routerLink="/provider/listings" [queryParams]="previewQueryParams()" class="btn-primary">
+          Go to My Services
+        </a>
+        <a routerLink="/provider/dashboard" [queryParams]="previewQueryParams()" class="btn-outline">
+          Back to Dashboard
         </a>
       </div>
     </div>
   } @else {
-    <!-- Stepper -->
-    <div class="wizard-stepper" role="tablist" aria-label="Activity Creation Steps">
+    <!-- 3-Step Progress Bar -->
+    <nav class="stepper" aria-label="Experience publishing steps">
       @for (s of steps; track s.num) {
         <button
           type="button"
@@ -111,118 +84,79 @@
           [class.completed]="currentStep() > s.num"
           (click)="goToStep(s.num)"
         >
-          <span class="step-num">
-            @if (currentStep() > s.num) { ✓ } @else { {{ s.num }} }
-          </span>
+          <span class="step-num">{{ currentStep() > s.num ? '✓' : s.num }}</span>
           <span class="step-label">{{ s.label }}</span>
         </button>
-        @if (s.num < 6) {
-          <div class="stepper-line" [class.filled]="currentStep() > s.num"></div>
+        @if (s.num < 3) {
+          <div class="step-connector" [class.filled]="currentStep() > s.num"></div>
         }
       }
-    </div>
+    </nav>
 
     @if (errorMessage()) {
       <div class="error-banner" role="alert">
         <span>{{ errorMessage() }}</span>
-        @if (!listingId()) {
-          <button type="button" class="btn-retry" (click)="retryDraftInitialization()">Retry</button>
-        }
+        <button type="button" class="close-btn" (click)="errorMessage.set(null)">✕</button>
       </div>
     }
 
-    <!-- Step Content -->
-    <div class="step-card">
-      <!-- STEP 1: Basic Information -->
-      @if (currentStep() === 1) {
+    <!-- STEP 1: Service Details -->
+    @if (currentStep() === 1) {
+      <section class="step-card">
         <div class="step-card-header">
-          <h2 class="step-title">Step 1 — Basic Information</h2>
-          <p class="step-desc">
-            Introduce your adventure or experience with clear highlights and duration.
-          </p>
+          <h2 class="step-title">1. Service Details</h2>
+          <p class="step-desc">Enter your experience name, category, location, and meeting point.</p>
         </div>
 
         <div class="form-grid">
           <div class="form-group full-width">
-            <label for="actTitle" class="form-label">Activity Name <span class="required">*</span></label>
+            <label for="actTitle" class="form-label">Experience Name <span class="required">*</span></label>
             <input
               id="actTitle"
               type="text"
               class="form-input"
               [(ngModel)]="title"
-              placeholder="e.g., Knuckles Cloud Forest Sunrise Trek"
-              maxlength="120"
+              maxlength="160"
+              placeholder="e.g. Ella Rock Sunrise Guided Hike"
             />
-            <span class="char-count">{{ title.length }} / 120</span>
           </div>
 
           <div class="form-group">
-            <label for="actCategory" class="form-label">Activity Category <span class="required">*</span></label>
+            <label for="actCategory" class="form-label">Experience Category <span class="required">*</span></label>
             <select id="actCategory" class="form-input" [(ngModel)]="activityCategory">
-              @for (cat of categories; track cat.slug) {
-                <option [value]="cat.slug">{{ cat.label }}</option>
+              @for (c of categories; track c.slug) {
+                <option [value]="c.slug">{{ c.label }}</option>
               }
             </select>
           </div>
 
           <div class="form-group">
-            <label for="actDuration" class="form-label">Duration (minutes) <span class="required">*</span></label>
+            <label for="actMeetingPoint" class="form-label">Meeting Point <span class="required">*</span></label>
             <input
-              id="actDuration"
-              type="number"
+              id="actMeetingPoint"
+              type="text"
               class="form-input"
-              [(ngModel)]="durationMinutes"
-              min="1"
-              max="10080"
+              [(ngModel)]="meetingPoint"
+              maxlength="200"
+              placeholder="e.g. Ella Railway Station Main Gate"
             />
-            <span class="helper-text">Formatted: {{ formattedDuration }}</span>
           </div>
 
           <div class="form-group full-width">
             <label for="actShortDesc" class="form-label">Short Description <span class="required">*</span></label>
             <textarea
               id="actShortDesc"
-              rows="2"
               class="form-input"
+              rows="3"
               [(ngModel)]="shortDescription"
-              placeholder="A concise summary shown at the top of your activity listing..."
-              maxlength="300"
-            ></textarea>
-            <span class="char-count">{{ shortDescription.length }} / 300</span>
-          </div>
-
-          <div class="form-group full-width">
-            <label for="actDetailDesc" class="form-label">Detailed Description</label>
-            <textarea
-              id="actDetailDesc"
-              rows="5"
-              class="form-input"
-              [(ngModel)]="detailedDescription"
-              placeholder="Describe the itinerary, scenery, pace, and what travelers will experience..."
-              maxlength="2500"
+              maxlength="1000"
+              placeholder="Briefly describe what travelers will see and do..."
             ></textarea>
           </div>
-        </div>
-      }
 
-      <!-- STEP 2: Location & Meeting Point -->
-      @if (currentStep() === 2) {
-        <div class="step-card-header">
-          <h2 class="step-title">Step 2 — Location &amp; Meeting Point</h2>
-          <p class="step-desc">
-            Specify the destination and exact meeting location on the map.
-          </p>
-        </div>
-
-        <div class="form-grid">
           <div class="form-group">
             <label for="actProvince" class="form-label">Province <span class="required">*</span></label>
-            <select
-              id="actProvince"
-              class="form-input"
-              [(ngModel)]="province"
-              (ngModelChange)="onProvinceChange()"
-            >
+            <select id="actProvince" class="form-input" [(ngModel)]="province" (ngModelChange)="onProvinceChange()">
               @for (p of provinces; track p) {
                 <option [value]="p">{{ p }}</option>
               }
@@ -239,268 +173,149 @@
           </div>
 
           <div class="form-group">
-            <label for="actLocality" class="form-label">Activity Location / Town <span class="required">*</span></label>
+            <label for="actLocality" class="form-label">Town / Area <span class="required">*</span></label>
             <input
               id="actLocality"
               type="text"
               class="form-input"
               [(ngModel)]="locality"
-              placeholder="e.g., Bambarella / Ella"
+              placeholder="e.g. Ella"
             />
           </div>
 
           <div class="form-group">
-            <label for="actAddress" class="form-label">Street / Trailhead Address</label>
+            <label for="actAddress" class="form-label">Street / Landmark</label>
             <input
               id="actAddress"
               type="text"
               class="form-input"
               [(ngModel)]="address"
-              placeholder="e.g., Knuckles Conservation Entrance Road"
+              placeholder="e.g. Passara Road, Ella"
             />
           </div>
 
           <div class="form-group full-width">
-            <label for="actMeetingPoint" class="form-label">Meeting Point <span class="required">*</span></label>
-            <input
-              id="actMeetingPoint"
-              type="text"
-              class="form-input"
-              [(ngModel)]="meetingPoint"
-              placeholder="e.g., Bambarella Base Camp Gate (look for guide in blue vest)"
-              maxlength="300"
-            />
-            <span class="helper-text">
-              Include exact landmarks or arrival cues travelers need to meet their guide on time.
-            </span>
-          </div>
-
-          <div class="form-group full-width">
-            <label class="form-label">Pin Exact Location on Map <span class="required">*</span></label>
-            <div class="map-box">
-              <app-location-picker
-                [latitude]="latitude()"
-                [longitude]="longitude()"
-                (coordinatesChange)="onCoordinatesChange($event)"
-              ></app-location-picker>
-            </div>
-            <div class="coords-readout">
-              <span>Latitude: <strong>{{ latitude() }}</strong></span>
-              <span>Longitude: <strong>{{ longitude() }}</strong></span>
-            </div>
+            <label class="form-label">Pin Location on Map</label>
+            <app-location-picker
+              [latitude]="latitude()"
+              [longitude]="longitude()"
+              (coordinatesChange)="onCoordinatesChange($event)"
+            ></app-location-picker>
           </div>
         </div>
-      }
 
-      <!-- STEP 3: Photos & Activity Information -->
-      @if (currentStep() === 3) {
-        <div class="step-card-header">
-          <h2 class="step-title">Step 3 — Photos &amp; Activity Information</h2>
-          <p class="step-desc">
-            Upload high-quality photos and outline highlights, inclusions, and equipment.
-          </p>
-        </div>
-
-        <div class="photos-block">
-          <div class="block-title-row">
-            <div>
-              <h3 class="block-heading">Activity Photographs <span class="required">*</span></h3>
-              <p class="block-sub">Upload at least 1 photo. Select the primary cover image shown in search results.</p>
+        <div class="collapsible-section" style="margin-top: 1rem;">
+          <button
+            type="button"
+            class="btn-outline-sm"
+            (click)="showAdditionalStep1.set(!showAdditionalStep1())"
+          >
+            {{ showAdditionalStep1() ? 'Hide Additional Details' : '+ Additional Details (Full Itinerary Notes)' }}
+          </button>
+          @if (showAdditionalStep1()) {
+            <div class="form-group full-width" style="margin-top: 0.75rem;">
+              <label for="actDetailDesc" class="form-label">Detailed Description (Optional)</label>
+              <textarea
+                id="actDetailDesc"
+                class="form-input"
+                rows="3"
+                [(ngModel)]="detailedDescription"
+                maxlength="1000"
+                placeholder="Add any extra highlights or schedule notes..."
+              ></textarea>
             </div>
-            <label class="btn-upload">
-              <input
-                type="file"
-                accept="image/jpeg,image/png,image/webp"
-                multiple
-                (change)="onPhotoSelected($event)"
-                [disabled]="isUploadingPhoto() || isSuspended() || isPreview()"
-                hidden
-              />
-              <span>{{ isUploadingPhoto() ? 'Uploading...' : '+ Upload Photos' }}</span>
-            </label>
-          </div>
-
-          @if (photos().length > 0) {
-            <div class="photos-gallery">
-              @for (item of photos(); track item.media.id; let idx = $index) {
-                <div class="photo-card" [class.cover-selected]="idx === 0">
-                  @if (item.url) {
-                    <img [src]="item.url" [alt]="item.media.alt_text || 'Activity photograph'" />
-                  } @else {
-                    <div class="photo-placeholder">Photo #{{ item.media.id }}</div>
-                  }
-                  @if (idx === 0) {
-                    <span class="cover-tag">Cover Photo</span>
-                  }
-                  <div class="photo-actions">
-                    @if (idx !== 0) {
-                      <button type="button" class="photo-btn" (click)="setCoverPhoto(item.media.id)" [disabled]="isPreview()">
-                        Set Cover
-                      </button>
-                    } @else {
-                      <span></span>
-                    }
-                    <button type="button" class="photo-btn danger" (click)="deletePhoto(item.media.id)" [disabled]="isPreview()">
-                      Remove
-                    </button>
-                  </div>
-                </div>
-              }
-            </div>
-          } @else {
-            <div class="empty-box">No photographs uploaded yet.</div>
           }
         </div>
+      </section>
+    }
 
-        <!-- Highlights, Included, Excluded -->
-        <div class="lists-grid">
-          <div class="list-builder">
-            <label class="form-label">Activity Highlights</label>
-            <div class="inline-input-row">
-              <input
-                type="text"
-                class="form-input"
-                [(ngModel)]="newHighlight"
-                placeholder="e.g., Panoramic ridge viewpoint"
-                (keyup.enter)="addListItem('highlights', newHighlight)"
-              />
-              <button type="button" class="btn-add-chip" (click)="addListItem('highlights', newHighlight)">
-                Add
-              </button>
-            </div>
-            <ul class="chip-list">
-              @for (item of highlights; track item; let i = $index) {
-                <li class="chip">
-                  <span>{{ item }}</span>
-                  <button type="button" (click)="removeListItem('highlights', i)" aria-label="Remove highlight">×</button>
-                </li>
-              }
-            </ul>
-          </div>
-
-          <div class="list-builder">
-            <label class="form-label">Included Services</label>
-            <div class="inline-input-row">
-              <input
-                type="text"
-                class="form-input"
-                [(ngModel)]="newIncluded"
-                placeholder="e.g., Certified local guide & snacks"
-                (keyup.enter)="addListItem('included', newIncluded)"
-              />
-              <button type="button" class="btn-add-chip" (click)="addListItem('included', newIncluded)">
-                Add
-              </button>
-            </div>
-            <ul class="chip-list">
-              @for (item of included; track item; let i = $index) {
-                <li class="chip">
-                  <span>{{ item }}</span>
-                  <button type="button" (click)="removeListItem('included', i)" aria-label="Remove included item">×</button>
-                </li>
-              }
-            </ul>
-          </div>
-
-          <div class="list-builder">
-            <label class="form-label">Excluded Services</label>
-            <div class="inline-input-row">
-              <input
-                type="text"
-                class="form-input"
-                [(ngModel)]="newExcluded"
-                placeholder="e.g., Personal hotel transfer"
-                (keyup.enter)="addListItem('excluded', newExcluded)"
-              />
-              <button type="button" class="btn-add-chip" (click)="addListItem('excluded', newExcluded)">
-                Add
-              </button>
-            </div>
-            <ul class="chip-list">
-              @for (item of excluded; track item; let i = $index) {
-                <li class="chip">
-                  <span>{{ item }}</span>
-                  <button type="button" (click)="removeListItem('excluded', i)" aria-label="Remove excluded item">×</button>
-                </li>
-              }
-            </ul>
-          </div>
-        </div>
-
-        <div class="form-grid">
-          <div class="form-group">
-            <label for="actEquipment" class="form-label">Equipment</label>
-            <textarea
-              id="actEquipment"
-              rows="3"
-              class="form-input"
-              [(ngModel)]="equipment"
-              placeholder="Provided gear or equipment travelers should bring..."
-            ></textarea>
-          </div>
-          <div class="form-group">
-            <label for="actFacilities" class="form-label">Facilities</label>
-            <textarea
-              id="actFacilities"
-              rows="3"
-              class="form-input"
-              [(ngModel)]="facilities"
-              placeholder="e.g., Base camp changing rooms, lockers, first-aid station..."
-            ></textarea>
-          </div>
-        </div>
-      }
-
-      <!-- STEP 4: Pricing & Availability -->
-      @if (currentStep() === 4) {
+    <!-- STEP 2: Photos & Pricing -->
+    @if (currentStep() === 2) {
+      <section class="step-card">
         <div class="step-card-header">
-          <h2 class="step-title">Step 4 — Pricing &amp; Availability</h2>
-          <p class="step-desc">
-            Set per-participant LKR pricing, group limits, and departure time slots.
-          </p>
+          <h2 class="step-title">2. Photos &amp; Pricing</h2>
+          <p class="step-desc">Upload experience photos, set pricing and participant limits, and add safety instructions.</p>
         </div>
 
-        <div class="form-grid three-col">
-          <div class="form-group">
-            <label for="actPrice" class="form-label">Price per Participant (LKR) <span class="required">*</span></label>
-            <input
-              id="actPrice"
-              type="number"
-              class="form-input"
-              [(ngModel)]="price"
-              min="1"
-              step="50"
-            />
+        <!-- Photos -->
+        <div class="photos-section">
+          <div class="photos-grid">
+            @for (p of photos(); track p.media.id; let i = $index) {
+              <div class="photo-tile" [class.cover]="i === 0">
+                @if (p.url) {
+                  <img [src]="p.url" [alt]="p.media.alt_text || 'Activity photo'" />
+                } @else {
+                  <div class="photo-placeholder">Loading...</div>
+                }
+                @if (i === 0) {
+                  <span class="cover-badge">Cover</span>
+                }
+                <div class="photo-actions">
+                  @if (i !== 0) {
+                    <button type="button" class="btn-outline-xs" (click)="setCoverPhoto(p.media.id)">Set Cover</button>
+                  }
+                  <button type="button" class="btn-danger-xs" (click)="deletePhoto(p.media.id)">Remove</button>
+                </div>
+              </div>
+            }
           </div>
+
+          <div class="upload-bar">
+            <input
+              id="adventurePhotoInput"
+              type="file"
+              accept=".jpg,.jpeg,.png,.webp"
+              class="file-input-hidden"
+              (change)="onPhotoSelected($event)"
+              [disabled]="isUploadingPhoto() || isSuspended() || isPreview()"
+            />
+            <label for="adventurePhotoInput" class="btn-upload">
+              {{ isUploadingPhoto() ? 'Uploading...' : '+ Upload Experience Photo' }}
+            </label>
+            <span class="field-hint">JPEG, PNG, WebP up to 5 MB (at least 1 required)</span>
+          </div>
+        </div>
+
+        <!-- Pricing, Duration & Safety -->
+        <div class="form-grid" style="margin-top: 1.5rem;">
+          <div class="form-group">
+            <label for="actPrice" class="form-label">Price per Person (LKR) <span class="required">*</span></label>
+            <input id="actPrice" type="number" class="form-input" [(ngModel)]="price" min="100" step="100" />
+          </div>
+
+          <div class="form-group">
+            <label for="actDuration" class="form-label">Duration (minutes) <span class="required">*</span></label>
+            <input id="actDuration" type="number" class="form-input" [(ngModel)]="durationMinutes" min="15" step="15" />
+          </div>
+
           <div class="form-group">
             <label for="actMinPart" class="form-label">Min Participants <span class="required">*</span></label>
-            <input
-              id="actMinPart"
-              type="number"
-              class="form-input"
-              [(ngModel)]="minParticipants"
-              min="1"
-              max="100"
-            />
+            <input id="actMinPart" type="number" class="form-input" [(ngModel)]="minParticipants" min="1" max="100" />
           </div>
+
           <div class="form-group">
             <label for="actMaxPart" class="form-label">Max Participants <span class="required">*</span></label>
-            <input
-              id="actMaxPart"
-              type="number"
+            <input id="actMaxPart" type="number" class="form-input" [(ngModel)]="maxParticipants" min="1" max="100" />
+          </div>
+
+          <div class="form-group full-width">
+            <label for="actSafety" class="form-label">Essential Safety Instructions <span class="required">*</span></label>
+            <textarea
+              id="actSafety"
               class="form-input"
-              [(ngModel)]="maxParticipants"
-              min="1"
-              max="100"
-            />
+              rows="3"
+              [(ngModel)]="safetyInstructions"
+              placeholder="e.g. Closed-toe shoes required; life jackets provided for all guests."
+            ></textarea>
           </div>
         </div>
 
-        <div class="slots-panel">
+        <!-- Departure Slots -->
+        <div class="slots-panel" style="margin-top: 1.5rem;">
           <div class="slots-panel-header">
             <div>
-              <h3 class="block-heading">Departure Time Slots</h3>
-              <p class="block-sub">Add future dates and time windows travelers can book. You can also manage slots later.</p>
+              <h3 class="block-heading">Departure Dates &amp; Time Slots</h3>
+              <p class="block-sub">Add available departure windows travelers can book.</p>
             </div>
           </div>
 
@@ -522,21 +337,8 @@
               <input id="slotEnd" type="time" class="form-input" [(ngModel)]="slotEndTime" />
             </div>
             <div class="form-group">
-              <label for="slotCap" class="form-label">Slot Capacity</label>
-              <input
-                id="slotCap"
-                type="number"
-                class="form-input"
-                [(ngModel)]="slotCapacity"
-                [min]="minParticipants"
-                [max]="maxParticipants"
-              />
-            </div>
-            <div class="form-group checkbox-group">
-              <label class="checkbox-inline">
-                <input type="checkbox" [(ngModel)]="slotIsOpen" />
-                <span>Open for booking</span>
-              </label>
+              <label for="slotCap" class="form-label">Capacity</label>
+              <input id="slotCap" type="number" class="form-input" [(ngModel)]="slotCapacity" [min]="minParticipants" [max]="maxParticipants" />
             </div>
             <div class="slot-btn-group">
               <button
@@ -566,20 +368,16 @@
                   </tr>
                 </thead>
                 <tbody>
-                  @for (slot of slots(); track slot.id) {
+                  @for (s of slots(); track s.id) {
                     <tr>
-                      <td>{{ formatSlotDisplay(slot.starts_at) }}</td>
-                      <td>{{ formatSlotDisplay(slot.ends_at) }}</td>
-                      <td>{{ slot.capacity }} pax</td>
+                      <td>{{ formatSlotDisplay(s.starts_at) }}</td>
+                      <td>{{ formatSlotDisplay(s.ends_at) }}</td>
+                      <td>{{ s.capacity }}</td>
+                      <td>{{ s.is_open ? 'Open' : 'Blocked' }}</td>
                       <td>
-                        <span class="slot-badge" [class.open]="slot.is_open" [class.blocked]="!slot.is_open">
-                          {{ slot.is_open ? 'Open' : 'Blocked' }}
-                        </span>
-                      </td>
-                      <td class="slot-actions-cell">
-                        <button type="button" class="link-btn" (click)="startEditSlot(slot)" [disabled]="isPreview()">Edit</button>
-                        <button type="button" class="link-btn" (click)="toggleSlotOpen(slot)" [disabled]="isPreview()">
-                          {{ slot.is_open ? 'Block' : 'Unblock' }}
+                        <button type="button" class="btn-outline-xs" (click)="startEditSlot(s)">Edit</button>
+                        <button type="button" class="btn-outline-xs" (click)="toggleSlotOpen(s)">
+                          {{ s.is_open ? 'Block' : 'Open' }}
                         </button>
                       </td>
                     </tr>
@@ -587,91 +385,49 @@
                 </tbody>
               </table>
             </div>
-          } @else {
-            <div class="empty-box">No time slots added yet. Add a slot above or configure them after draft setup.</div>
           }
         </div>
-      }
 
-      <!-- STEP 5: Safety & Restrictions -->
-      @if (currentStep() === 5) {
-        <div class="step-card-header">
-          <h2 class="step-title">Step 5 — Safety &amp; Restrictions</h2>
-          <p class="step-desc">
-            Provide required safety guidance, participant requirements, and cancellation terms.
-          </p>
+        <!-- Collapsible Additional Details -->
+        <div class="collapsible-section" style="margin-top: 1.5rem;">
+          <button
+            type="button"
+            class="btn-outline-sm"
+            (click)="showAdditionalStep2.set(!showAdditionalStep2())"
+          >
+            {{ showAdditionalStep2() ? 'Hide Additional Details' : '+ Additional Details (Equipment, Highlights, Age & Policy)' }}
+          </button>
+
+          @if (showAdditionalStep2()) {
+            <div class="form-grid" style="margin-top: 1rem;">
+              <div class="form-group">
+                <label class="form-label">Equipment Provided</label>
+                <input type="text" class="form-input" [(ngModel)]="equipment" placeholder="e.g. Helmets, life jackets" />
+              </div>
+              <div class="form-group">
+                <label class="form-label">Minimum Age (Optional)</label>
+                <input type="number" class="form-input" [(ngModel)]="minimumAge" min="0" max="99" placeholder="e.g. 12" />
+              </div>
+              <div class="form-group full-width">
+                <label class="form-label">Health / Physical Restrictions</label>
+                <input type="text" class="form-input" [(ngModel)]="restrictions" placeholder="e.g. Moderate fitness required" />
+              </div>
+              <div class="form-group full-width">
+                <label class="form-label">Cancellation Policy</label>
+                <input type="text" class="form-input" [(ngModel)]="cancellationPolicy" placeholder="e.g. Free cancellation up to 24 hours prior" />
+              </div>
+            </div>
+          }
         </div>
+      </section>
+    }
 
-        <div class="form-grid">
-          <div class="form-group">
-            <label for="actMinAge" class="form-label">Minimum Age (optional)</label>
-            <input
-              id="actMinAge"
-              type="number"
-              class="form-input"
-              [(ngModel)]="minimumAge"
-              min="0"
-              max="99"
-              placeholder="Leave blank if all ages allowed"
-            />
-          </div>
-
-          <div class="form-group">
-            <label for="actReqEquipment" class="form-label">Required Equipment</label>
-            <input
-              id="actReqEquipment"
-              type="text"
-              class="form-input"
-              [(ngModel)]="equipment"
-              placeholder="e.g., Sturdy hiking boots, 2L water bottle"
-            />
-          </div>
-
-          <div class="form-group full-width">
-            <label for="actSafety" class="form-label">Safety Instructions <span class="required">*</span></label>
-            <textarea
-              id="actSafety"
-              rows="4"
-              class="form-input"
-              [(ngModel)]="safetyInstructions"
-              placeholder="Mandatory safety briefing, guide ratios, weather protocols, and emergency procedures..."
-              maxlength="1000"
-            ></textarea>
-          </div>
-
-          <div class="form-group full-width">
-            <label for="actRestrictions" class="form-label">Participant Restrictions</label>
-            <textarea
-              id="actRestrictions"
-              rows="3"
-              class="form-input"
-              [(ngModel)]="restrictions"
-              placeholder="e.g., Not recommended for guests with severe knee injuries or altitude sensitivity..."
-              maxlength="1000"
-            ></textarea>
-          </div>
-
-          <div class="form-group full-width">
-            <label for="actCancel" class="form-label">Cancellation Policy</label>
-            <textarea
-              id="actCancel"
-              rows="3"
-              class="form-input"
-              [(ngModel)]="cancellationPolicy"
-              placeholder="e.g., Free cancellation up to 24 hours before departure..."
-              maxlength="1000"
-            ></textarea>
-          </div>
-        </div>
-      }
-
-      <!-- STEP 6: Service Verification & Submission -->
-      @if (currentStep() === 6) {
+    <!-- STEP 3: Verify & Submit -->
+    @if (currentStep() === 3) {
+      <section class="step-card">
         <div class="step-card-header">
-          <h2 class="step-title">Step 6 — Service Verification &amp; Review</h2>
-          <p class="step-desc">
-            Add supporting links, upload safety &amp; qualification evidence, and submit your listing for admin review.
-          </p>
+          <h2 class="step-title">3. Verify &amp; Submit</h2>
+          <p class="step-desc">Provide safety verification details, review your summary, and submit for admin review.</p>
         </div>
 
         <app-service-verification
@@ -681,83 +437,49 @@
           (verificationChange)="onVerificationChange($event)"
         ></app-service-verification>
 
-        <div class="review-summary-card">
-          <h3 class="block-heading">Final Listing Review</h3>
-          <div class="review-grid">
-            <div class="review-item">
-              <span class="review-label">Activity Name</span>
-              <strong>{{ title }}</strong>
-            </div>
-            <div class="review-item">
-              <span class="review-label">Category &amp; Duration</span>
-              <strong>{{ categoryLabel }} · {{ formattedDuration }}</strong>
-            </div>
-            <div class="review-item">
-              <span class="review-label">Location</span>
-              <strong>{{ locality }}, {{ district }} ({{ province }})</strong>
-            </div>
-            <div class="review-item">
-              <span class="review-label">Meeting Point</span>
-              <strong>{{ meetingPoint }}</strong>
-            </div>
-            <div class="review-item">
-              <span class="review-label">Pricing &amp; Group Size</span>
-              <strong>LKR {{ price | number:'1.0-0' }} / participant · {{ minParticipants }}–{{ maxParticipants }} guests</strong>
-            </div>
-            <div class="review-item">
-              <span class="review-label">Photos &amp; Slots</span>
-              <strong>{{ photos().length }} photo(s) · {{ slots().length }} time slot(s)</strong>
-            </div>
-          </div>
+        <div class="summary-card" style="margin-top: 1.5rem;">
+          <h3>Experience Summary</h3>
+          <p><strong>Experience:</strong> {{ title || 'Not set' }}</p>
+          <p><strong>Location:</strong> {{ locality }}, {{ district }}, {{ province }} · Meeting: {{ meetingPoint }}</p>
+          <p><strong>Price:</strong> LKR {{ price }} / person · <strong>Duration:</strong> {{ durationMinutes }} mins · <strong>Max:</strong> {{ maxParticipants }} guests</p>
+          <p><strong>Photos:</strong> {{ photos().length }} · <strong>Time Slots:</strong> {{ slots().length }}</p>
+        </div>
 
-          @if (!hasSafetyEvidence) {
-            <div class="warning-inline">
-              Submission requires at least one <strong>Safety Certificate</strong> file OR verification notes in the section above.
-            </div>
-          }
-
-          <label class="declaration-box">
+        <div class="declaration-box" style="margin-top: 1rem;">
+          <label class="declaration-label">
             <input type="checkbox" [(ngModel)]="declarationAccepted" />
             <span>
-              I confirm that all activity details, safety instructions, and verification documents are accurate and comply with local safety regulations.
+              I confirm that all experience details, safety instructions, pricing, and supporting documents are accurate and authentic.
             </span>
           </label>
         </div>
-      }
+      </section>
+    }
 
-      <!-- Navigation Footer -->
-      <div class="wizard-footer">
-        <button
-          type="button"
-          class="btn-prev"
-          (click)="prevStep()"
-          [disabled]="currentStep() === 1 || isSaving() || isSubmitting()"
-        >
-          Back
-        </button>
-
-        <div class="footer-right">
-          @if (currentStep() < 6) {
-            <button
-              type="button"
-              class="btn-next"
-              (click)="nextStep()"
-              [disabled]="isSaving() || isUploadingPhoto()"
-            >
-              {{ isSaving() ? 'Saving...' : 'Save & Continue' }}
-            </button>
-          } @else {
-            <button
-              type="button"
-              class="btn-submit-listing"
-              (click)="submitForVerification()"
-              [disabled]="isSubmitting() || isSaving() || isSuspended() || isPreview()"
-            >
-              {{ isPreview() ? 'Submission Disabled in Preview Mode' : (isSubmitting() ? 'Submitting...' : 'Submit for Verification') }}
-            </button>
-          }
-        </div>
+    <!-- Footer Navigation -->
+    <footer class="wizard-footer">
+      <div>
+        @if (currentStep() > 1) {
+          <button type="button" class="btn-outline" (click)="prevStep()">← Back</button>
+        } @else {
+          <button type="button" class="btn-outline" (click)="saveAndExit()">Save &amp; Exit</button>
+        }
       </div>
-    </div>
+
+      <div>
+        @if (currentStep() < 3) {
+          <button type="button" class="btn-primary" (click)="nextStep()">Continue →</button>
+        } @else {
+          <button
+            type="button"
+            class="btn-submit"
+            (click)="submitForVerification()"
+            [disabled]="isSubmitting() || isSuspended() || isPreview()"
+          >
+            {{ isSubmitting() ? 'Submitting...' : 'Submit for Admin Review' }}
+          </button>
+        }
+      </div>
+    </footer>
   }
 </div>

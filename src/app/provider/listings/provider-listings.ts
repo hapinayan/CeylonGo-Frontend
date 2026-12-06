@@ -246,7 +246,12 @@ export class ProviderListings implements OnInit, OnDestroy {
       );
       return;
     }
-    this.continueDraft();
+    void this.router.navigate(['/provider/homestays/new'], {
+      queryParams: {
+        ...this.previewQueryParams(),
+        listingId: review.listing.id,
+      },
+    });
   }
 
   submitDraftListing(listingId: number): void {
