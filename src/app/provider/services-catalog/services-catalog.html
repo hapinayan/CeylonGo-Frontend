@@ -22,11 +22,7 @@
   <!-- Service Options Grid -->
   <div class="services-grid">
     @for (s of services; track s.id) {
-      <div class="service-card" [class.featured]="s.id === 'homestay'">
-        @if (s.id === 'homestay') {
-          <div class="featured-badge">Featured & Complete</div>
-        }
-
+      <div class="service-card">
         <div class="card-top">
           <div class="category-pill">{{ s.category }}</div>
           <span class="status-indicator">{{ s.statusBadge }}</span>
@@ -80,10 +76,9 @@
           <a
             [routerLink]="s.route"
             [queryParams]="previewQueryParams()"
-            class="btn-start"
-            [class.btn-featured]="s.id === 'homestay' || s.id === 'adventure' || s.id === 'guide' || s.id === 'rentals' || s.id === 'artisan'"
+            class="btn-start btn-featured"
           >
-            <span>{{ s.id === 'homestay' || s.id === 'adventure' || s.id === 'guide' || s.id === 'rentals' || s.id === 'artisan' ? 'Start 6-Step Wizard' : 'Manage Category' }}</span>
+            <span>Add Service</span>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <path d="M5 12h14M12 5l7 7-7 7" stroke-linecap="round" stroke-linejoin="round" />
             </svg>

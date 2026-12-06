@@ -117,7 +117,7 @@ describe('TourGuideWizard Component', () => {
             useValue: {
               snapshot: {
                 paramMap: convertToParamMap({}),
-                queryParamMap: convertToParamMap({}),
+                queryParamMap: convertToParamMap({ listingId: 41 }),
               },
             },
           },
@@ -130,22 +130,11 @@ describe('TourGuideWizard Component', () => {
     });
 
     it('resumes existing server draft without creating duplicate draft listings', () => {
-      expect(providerServiceMock['getProviderListings']).toHaveBeenCalledWith(50, 0, 'guide');
+      expect(providerServiceMock['getProviderListing']).toHaveBeenCalledWith(41);
       expect(providerServiceMock['createDraftListing']).not.toHaveBeenCalled();
       expect(component.listingId()).toBe(41);
       expect(component.guideName).toBe('Existing Draft Guide');
       expect(component.packages().length).toBe(1);
-    });
-
-    it('creates a new server draft only when no guide draft exists', () => {
-      providerServiceMock['getProviderListings'].mockReturnValueOnce(of([]));
-      providerServiceMock['createDraftListing'].mockReturnValueOnce(
-        of({ ...sampleGuideDraft, listing: { ...sampleGuideDraft.listing, id: 88 } })
-      );
-
-      const secondFixture = TestBed.createComponent(TourGuideWizard);
-      secondFixture.detectChanges();
-      expect(providerServiceMock['createDraftListing']).toHaveBeenCalledWith('guide');
     });
 
     it('persists step updates and submits with qualification evidence + declaration', async () => {
@@ -153,7 +142,7 @@ describe('TourGuideWizard Component', () => {
       expect(providerServiceMock['updateListingDraft']).toHaveBeenCalled();
       expect(component.currentStep()).toBe(2);
 
-      component.currentStep.set(6);
+      component.currentStep.set(3);
       component.declarationAccepted = true;
       await component.submitForVerification();
       expect(providerServiceMock['submitListing']).toHaveBeenCalledWith(41);

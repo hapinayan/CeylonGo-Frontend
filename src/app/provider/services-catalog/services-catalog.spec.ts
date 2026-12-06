@@ -29,20 +29,20 @@ describe('ServicesCatalog Component', () => {
     expect(compiled.textContent).toContain('Adventure & Experiences');
     const adventureLink = compiled.querySelector('a[href="/provider/activities/new"]');
     expect(adventureLink).toBeTruthy();
-    expect(adventureLink?.textContent).toContain('Start 6-Step Wizard');
+    expect(adventureLink?.textContent).toContain('Add Service');
   });
 
-  it('should expose Licensed Tour Guide connected to /provider/guides/new', () => {
+  it('should expose Tour Guide connected to /provider/guides/new', () => {
     const guideCard = component.services.find((s) => s.id === 'guide');
     expect(guideCard).toBeDefined();
     expect(guideCard?.route).toBe('/provider/guides/new');
     expect(guideCard?.isAvailable).toBe(true);
 
     const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.textContent).toContain('Licensed Tour Guide');
+    expect(compiled.textContent).toContain('Tour Guide');
     const guideLink = compiled.querySelector('a[href="/provider/guides/new"]');
     expect(guideLink).toBeTruthy();
-    expect(guideLink?.textContent).toContain('Start 6-Step Wizard');
+    expect(guideLink?.textContent).toContain('Add Service');
   });
 
   it('should expose Artisan & Local Business connected to /provider/artisans/new', () => {
@@ -55,6 +55,6 @@ describe('ServicesCatalog Component', () => {
     expect(compiled.textContent).toContain('Artisan & Local Business');
     const artisanLink = compiled.querySelector('a[href="/provider/artisans/new"]');
     expect(artisanLink).toBeTruthy();
-    expect(artisanLink?.textContent).toContain('Start 6-Step Wizard');
+    expect(artisanLink?.textContent).toContain('Add Service');
   });
 });

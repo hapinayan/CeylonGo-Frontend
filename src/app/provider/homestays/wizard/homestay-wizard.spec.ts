@@ -1,12 +1,12 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { HomestayWizard } from './homestay-wizard';
 import { ProviderService } from '../../../core/services/provider.service';
 
-describe('HomestayWizard Component', () => {
+describe('HomestayWizard Component (3-Step)', () => {
   let component: HomestayWizard;
   let fixture: ComponentFixture<HomestayWizard>;
   let providerServiceMock: {
@@ -20,6 +20,7 @@ describe('HomestayWizard Component', () => {
     setCoverPhoto: ReturnType<typeof vi.fn>;
     deletePhoto: ReturnType<typeof vi.fn>;
     addRoom: ReturnType<typeof vi.fn>;
+    updateRentalUnit: ReturnType<typeof vi.fn>;
     saveEvidence: ReturnType<typeof vi.fn>;
   };
 
@@ -51,6 +52,7 @@ describe('HomestayWizard Component', () => {
       setCoverPhoto: vi.fn().mockReturnValue(of({})),
       deletePhoto: vi.fn().mockReturnValue(of({})),
       addRoom: vi.fn().mockReturnValue(of({ id: 1 })),
+      updateRentalUnit: vi.fn().mockReturnValue(of({ id: 1, is_active: false })),
       saveEvidence: vi.fn().mockReturnValue(of({})),
     };
 
@@ -67,14 +69,27 @@ describe('HomestayWizard Component', () => {
     fixture.detectChanges();
   });
 
-  it('should initialize at Step 1 and create backend draft', () => {
+  it('should expose exactly 3 steps without creating a backend draft', () => {
+    expect(component.steps.map((s) => s.label)).toEqual([
+      'Service Details',
+      'Photos & Pricing',
+      'Verify & Submit',
+    ]);
     expect(component.currentStep()).toBe(1);
-    expect(providerServiceMock.createDraftListing).toHaveBeenCalledWith('homestay');
-    expect(component.listingId()).toBe(202);
+    expect(providerServiceMock.createDraftListing).not.toHaveBeenCalled();
+    expect(component.listingId()).toBeNull();
   });
 
-  it('should advance through steps and save drafts', () => {
+  it('should validate Step 1 before advancing to Step 2', () => {
+    component.nextStep();
+    expect(component.currentStep()).toBe(1);
+    expect(component.errorMessage()).toContain('Property name');
+
     component.title = 'Ella Green View Homestay';
+    component.description = 'Lovely retreat overlooking tea hills';
+    component.contactPhone = '+94 77 123 4567';
+    component.locality = 'Ella';
+    component.streetAddress = '12 Temple Road, Ella';
     component.nextStep();
     expect(component.currentStep()).toBe(2);
     expect(providerServiceMock.saveDraft).toHaveBeenCalled();
@@ -88,9 +103,40 @@ describe('HomestayWizard Component', () => {
     expect(providerServiceMock.submitListing).not.toHaveBeenCalled();
   });
 
+  it('should block submission when no photo or room is added', () => {
+    component.title = 'Ella Heritage Villa';
+    component.description = 'Lovely retreat overlooking tea hills';
+    component.contactPhone = '0771234567';
+    component.locality = 'Ella';
+    component.streetAddress = '12 Temple Road, Ella';
+    component.declarationAgreed = true;
+    component.submitListing();
+
+    expect(component.errorMessage()).toContain('photo');
+    expect(providerServiceMock.submitListing).not.toHaveBeenCalled();
+
+    component.photos.set([{ id: 5, storage_key: 'photo.jpg', sort_order: 0 }]);
+    component.submitListing();
+    expect(component.errorMessage()).toContain('room');
+    expect(providerServiceMock.submitListing).not.toHaveBeenCalled();
+  });
+
   it('should submit listing when valid and declaration agreed', () => {
     component.title = 'Ella Heritage Villa';
-    component.description = 'Lovely retreat';
+    component.description = 'Lovely retreat overlooking tea hills';
+    component.contactPhone = '0771234567';
+    component.locality = 'Ella';
+    component.streetAddress = '12 Temple Road, Ella';
+    component.photos.set([{ id: 5, storage_key: 'photo.jpg', sort_order: 0 }]);
+    component.rooms.set([
+      {
+        id: 1,
+        label: 'Deluxe Room',
+        room_type: 'Queen Bed',
+        capacity: 2,
+        nightly_price: '7500.00',
+      },
+    ]);
     component.declarationAgreed = true;
     component.submitListing();
 
@@ -98,5 +144,38 @@ describe('HomestayWizard Component', () => {
     expect(providerServiceMock.submitListing).toHaveBeenCalledWith(202);
     expect(component.submitSuccess()).toBe(true);
     expect(component.submittedListingId()).toBe(202);
+    expect(component.isSubmitting()).toBe(false);
+  });
+
+  it('should display backend 422 detail message and reset loading state on submit failure', () => {
+    providerServiceMock.submitListing.mockReturnValue(
+      throwError(() => ({
+        status: 422,
+        message: 'Http failure response for /submit: 422 Unprocessable Entity',
+        error: { detail: 'Complete homestay property details and add an active room' },
+      }))
+    );
+
+    component.title = 'Ella Heritage Villa';
+    component.description = 'Lovely retreat overlooking tea hills';
+    component.contactPhone = '0771234567';
+    component.locality = 'Ella';
+    component.streetAddress = '12 Temple Road, Ella';
+    component.photos.set([{ id: 5, storage_key: 'photo.jpg', sort_order: 0 }]);
+    component.rooms.set([
+      {
+        id: 1,
+        label: 'Deluxe Room',
+        room_type: 'Queen Bed',
+        capacity: 2,
+        nightly_price: '7500.00',
+      },
+    ]);
+    component.declarationAgreed = true;
+    component.submitListing();
+
+    expect(component.submitSuccess()).toBe(false);
+    expect(component.isSubmitting()).toBe(false);
+    expect(component.errorMessage()).toBe('Complete homestay property details and add an active room');
   });
 });

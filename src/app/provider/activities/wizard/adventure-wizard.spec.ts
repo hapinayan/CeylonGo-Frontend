@@ -153,8 +153,15 @@ describe('AdventureWizard Component', () => {
       fixture.detectChanges();
     });
 
-    it('should create a single server-side draft on init and avoid duplicate draft calls', async () => {
+    it('creates one draft only after validated Continue, even when clicked twice', async () => {
       await fixture.whenStable();
+      expect(providerServiceMock.createDraftListing).not.toHaveBeenCalled();
+      component.title = 'Ella Rock Sunrise Hike';
+      component.shortDescription = 'Short scenic trail hike.';
+      component.durationMinutes = 180;
+      component.locality = 'Ella';
+      component.meetingPoint = 'Ella Railway Station Main Gate';
+      await Promise.all([component.nextStep(), component.nextStep()]);
       expect(providerServiceMock.createDraftListing).toHaveBeenCalledTimes(1);
       expect(providerServiceMock.createDraftListing).toHaveBeenCalledWith('adventure');
       expect(component.listingId()).toBe(99);
@@ -172,17 +179,6 @@ describe('AdventureWizard Component', () => {
       component.title = 'Ella Rock Sunrise Hike';
       component.shortDescription = 'Short scenic trail hike.';
       component.durationMinutes = 180;
-      await component.nextStep();
-
-      expect(providerServiceMock.updateListingDraft).toHaveBeenCalledWith(
-        99,
-        expect.objectContaining({
-          title: 'Ella Rock Sunrise Hike',
-          description: 'Short scenic trail hike.',
-        })
-      );
-      expect(component.currentStep()).toBe(2);
-
       component.locality = 'Ella';
       component.meetingPoint = 'Ella Railway Station Main Gate';
       await component.nextStep();
@@ -190,6 +186,7 @@ describe('AdventureWizard Component', () => {
       expect(providerServiceMock.updateListingDraft).toHaveBeenCalledWith(
         99,
         expect.objectContaining({
+          title: 'Ella Rock Sunrise Hike',
           locality: 'Ella',
           activity: expect.objectContaining({
             category: 'hiking-trekking',
@@ -198,10 +195,11 @@ describe('AdventureWizard Component', () => {
           }),
         })
       );
-      expect(component.currentStep()).toBe(3);
+      expect(component.currentStep()).toBe(2);
     });
 
     it('should upload, set cover, and delete activity photos', async () => {
+      component.listingId.set(99);
       await fixture.whenStable();
       const file = new File(['photo'], 'trail.jpg', { type: 'image/jpeg' });
       const uploadEvent = { target: { files: [file], value: 'trail.jpg' } } as unknown as Event;
@@ -281,7 +279,7 @@ describe('AdventureWizard Component', () => {
 
     it('should require declaration and safety evidence before submitting listing', async () => {
       await fixture.whenStable();
-      component.currentStep.set(6);
+      component.currentStep.set(3);
       component.declarationAccepted = false;
 
       await component.submitForVerification();

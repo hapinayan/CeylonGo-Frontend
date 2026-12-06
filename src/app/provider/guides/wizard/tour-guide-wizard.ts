@@ -70,13 +70,13 @@ export class TourGuideWizard implements OnInit, OnDestroy {
   readonly previewQueryParams = this.previewService.queryParams;
 
   readonly steps = [
-    { num: 1, label: 'Personal Info' },
-    { num: 2, label: 'Location & Areas' },
-    { num: 3, label: 'Languages & Skills' },
-    { num: 4, label: 'Tour Packages' },
-    { num: 5, label: 'Availability' },
-    { num: 6, label: 'Verification' },
+    { num: 1, label: 'Service Details' },
+    { num: 2, label: 'Photos & Pricing' },
+    { num: 3, label: 'Verify & Submit' },
   ];
+
+  readonly showAdditionalStep1 = signal<boolean>(false);
+  readonly showAdditionalStep2 = signal<boolean>(false);
 
   readonly backendCategories = GUIDE_BACKEND_CATEGORIES;
   readonly discoveryCategories = GUIDE_DISCOVERY_CATEGORIES;
@@ -256,7 +256,7 @@ export class TourGuideWizard implements OnInit, OnDestroy {
       return;
     }
 
-    this.initializeSingleServerDraft();
+    this.isLoading.set(false);
   }
 
   ngOnDestroy(): void {
@@ -440,7 +440,7 @@ export class TourGuideWizard implements OnInit, OnDestroy {
 
   // --- Step Navigation ---
   goToStep(stepNum: number): void {
-    if (stepNum < 1 || stepNum > 6) return;
+    if (stepNum < 1 || stepNum > 3) return;
     if (stepNum < this.currentStep()) {
       this.errorMessage.set(null);
       this.currentStep.set(stepNum);
@@ -459,24 +459,33 @@ export class TourGuideWizard implements OnInit, OnDestroy {
     }
 
     if (this.isPreview() || this.isSuspended()) {
-      if (step === 2 && !this.pkgMeetingPoint.trim()) {
+      if (step === 1 && !this.pkgMeetingPoint.trim()) {
         this.pkgMeetingPoint = this.meetingPoint.trim();
       }
-      if (step < 6) this.currentStep.set(step + 1);
+      if (step < 3) this.currentStep.set(step + 1);
       return;
     }
 
     const saved = await this.persistCurrentStep(step);
     if (!saved) return;
 
-    if (step === 2 && !this.pkgMeetingPoint.trim()) {
+    if (step === 1 && !this.pkgMeetingPoint.trim()) {
       this.pkgMeetingPoint = this.meetingPoint.trim();
     }
 
-    if (step < 6) {
+    if (step < 3) {
       this.currentStep.set(step + 1);
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
+  }
+
+  async saveAndExit(): Promise<void> {
+    if (!this.isPreview() && !this.isSuspended()) {
+      if (!(await this.persistCurrentStep(this.currentStep(), true))) return;
+    }
+    void this.router.navigate(['/provider/listings'], {
+      queryParams: this.previewQueryParams(),
+    });
   }
 
   prevStep(): void {
@@ -509,7 +518,7 @@ export class TourGuideWizard implements OnInit, OnDestroy {
     if (id) {
       this.loadExistingDraft(id);
     } else {
-      this.initializeSingleServerDraft();
+      void this.saveDraftProgress();
     }
   }
 
@@ -932,6 +941,7 @@ export class TourGuideWizard implements OnInit, OnDestroy {
   }
 
   async submitForVerification(): Promise<void> {
+    if (this.isSubmitting()) return;
     this.errorMessage.set(null);
     if (this.isPreview()) {
       this.errorMessage.set('Listing submission is disabled in Preview Mode.');
@@ -942,7 +952,7 @@ export class TourGuideWizard implements OnInit, OnDestroy {
       return;
     }
 
-    for (let step = 1; step <= 4; step++) {
+    for (let step = 1; step <= 2; step++) {
       if (!this.validateStep(step)) {
         this.currentStep.set(step);
         return;
@@ -965,7 +975,7 @@ export class TourGuideWizard implements OnInit, OnDestroy {
 
     this.isSubmitting.set(true);
     try {
-      const saved = await this.persistCurrentStep(6);
+      const saved = await this.persistCurrentStep(3);
       if (!saved) return;
 
       const id = this.listingId()!;
@@ -999,42 +1009,6 @@ export class TourGuideWizard implements OnInit, OnDestroy {
   }
 
   // --- Server-Side Single Draft Lifecycle (No localStorage draft store) ---
-  private initializeSingleServerDraft(): void {
-    this.isLoading.set(true);
-    this.errorMessage.set(null);
-
-    this.providerService
-      .getProviderListings(50, 0, 'guide')
-      .pipe(catchError(() => of([] as ReviewListing[])))
-      .subscribe({
-        next: (existing) => {
-          const resumableDraft = existing.find(
-            (item) => item.verification_status === 'draft'
-          );
-          if (resumableDraft) {
-            this.hydrateFromReview(resumableDraft);
-            this.loadPackagesAndSlots(resumableDraft.listing.id);
-            void this.router.navigate([], {
-              relativeTo: this.route,
-              queryParams: { listingId: resumableDraft.listing.id },
-              queryParamsHandling: 'merge',
-              replaceUrl: true,
-            });
-            this.isLoading.set(false);
-            return;
-          }
-
-          void this.ensureServerDraft()
-            .then(() => {
-              this.isLoading.set(false);
-            })
-            .catch(() => {
-              this.isLoading.set(false);
-            });
-        },
-      });
-  }
-
   private async ensureServerDraft(): Promise<number> {
     const existing = this.listingId();
     if (existing !== null) {
@@ -1240,6 +1214,7 @@ export class TourGuideWizard implements OnInit, OnDestroy {
     step: number,
     isManualSave = false
   ): Promise<boolean> {
+    if (this.isSaving() || (!this.listingId() && !this.validateStep(1))) return false;
     this.isSaving.set(true);
     try {
       const id = await this.ensureServerDraft();
@@ -1250,7 +1225,7 @@ export class TourGuideWizard implements OnInit, OnDestroy {
       this.verificationStatus.set(updated.verification_status);
       this.isActive.set(Boolean(updated.listing.is_active));
 
-      if (step === 6 && (!isManualSave || this.evidenceLinks().length > 0 || this.evidenceNotes().trim().length > 0)) {
+      if (step === 3 && (!isManualSave || this.evidenceLinks().length > 0 || this.evidenceNotes().trim().length > 0)) {
         await firstValueFrom(
           this.providerService.saveEvidence(id, {
             links: this.evidenceLinks(),
@@ -1314,65 +1289,45 @@ export class TourGuideWizard implements OnInit, OnDestroy {
   private validateStep(step: number): boolean {
     if (step === 1) {
       if (this.guideName.trim().length < 3) {
-        this.errorMessage.set('Guide name must be at least 3 characters.');
-        return false;
-      }
-      if (this.photos().length === 0) {
-        this.errorMessage.set('Please upload at least one profile or gallery photograph.');
+        this.errorMessage.set('Guide or service name must be at least 3 characters.');
         return false;
       }
       const desc = this.composeDescription();
       if (this.shortIntro.trim().length < 5 || desc.length < 10) {
-        this.errorMessage.set('Provide a short introduction and biography totaling at least 10 characters.');
+        this.errorMessage.set('Provide a short introduction (at least 10 characters total).');
         return false;
       }
-      if (Number(this.yearsOfExperience) < 0 || Number(this.yearsOfExperience) > 100) {
-        this.errorMessage.set('Years of experience must be between 0 and 100.');
-        return false;
-      }
-      return true;
-    }
-
-    if (step === 2) {
       if (!this.province || !this.district) {
         this.errorMessage.set('Province and district are required.');
         return false;
       }
       if (this.locality.trim().length < 2) {
-        this.errorMessage.set('Base locality / town is required.');
+        this.errorMessage.set('Operating town or area is required.');
         return false;
       }
       if (this.meetingPoint.trim().length < 3) {
         this.errorMessage.set('Primary meeting point must be at least 3 characters.');
         return false;
       }
-      if (this.serviceAreas.length === 0) {
-        this.errorMessage.set('At least one service area is required.');
-        return false;
-      }
-      return true;
-    }
-
-    if (step === 3) {
       if (this.languages.length === 0) {
-        this.errorMessage.set('Select at least one language.');
+        this.errorMessage.set('Select at least one spoken language.');
         return false;
       }
       if (this.selectedBackendCategories.length === 0) {
-        this.errorMessage.set('Select at least one guide specialization.');
-        return false;
-      }
-      if (this.startingPrice <= 0 && this.activePackages.length === 0) {
-        this.errorMessage.set('Starting price in LKR must be positive.');
+        this.errorMessage.set('Select at least one guiding specialty.');
         return false;
       }
       return true;
     }
 
-    if (step === 4) {
+    if (step === 2) {
+      if (this.photos().length === 0) {
+        this.errorMessage.set('Please upload at least one guide or service photograph.');
+        return false;
+      }
       if (this.activePackages.length === 0) {
         this.errorMessage.set(
-          'Create at least one active scheduled tour package before proceeding.'
+          'Create at least one active tour package before proceeding.'
         );
         return false;
       }
@@ -1382,7 +1337,7 @@ export class TourGuideWizard implements OnInit, OnDestroy {
     return true;
   }
 
-  private syncPrimaryServiceArea(): void {
+  syncPrimaryServiceArea(): void {
     const city = this.locality.trim() || this.district;
     const primaryIdx = this.serviceAreas.findIndex((a) => a.is_primary);
     const updatedPrimary: GuideServiceAreaPayload = {

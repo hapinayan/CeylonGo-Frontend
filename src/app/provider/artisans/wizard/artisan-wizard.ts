@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, OnDestroy, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { DomSanitizer, SafeUrl } from '@angular/platform-browser';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -72,13 +72,13 @@ export class ArtisanWizard implements OnInit, OnDestroy {
   readonly previewQueryParams = this.previewService.queryParams;
 
   readonly steps = [
-    { num: 1, label: 'Business Info' },
-    { num: 2, label: 'Location & Contact' },
-    { num: 3, label: 'Photos & Media' },
-    { num: 4, label: 'Products Showcase' },
-    { num: 5, label: 'Verification' },
-    { num: 6, label: 'Review & Submit' },
+    { num: 1, label: 'Service Details' },
+    { num: 2, label: 'Photos & Pricing' },
+    { num: 3, label: 'Verify & Submit' },
   ];
+
+  readonly showAdditionalStep1 = signal<boolean>(false);
+  declarationAccepted = false;
 
   readonly craftCategories = [...CANONICAL_ARTISAN_CATEGORIES];
   readonly businessTypes = [
@@ -170,9 +170,9 @@ export class ArtisanWizard implements OnInit, OnDestroy {
   verificationNotes = '';
   uploadedEvidenceFiles: EvidenceFileResponse[] = [];
 
-  readonly availableDistricts = computed(() => {
+  get availableDistricts(): string[] {
     return this.districtsMap[this.province] ?? [];
-  });
+  }
 
   ngOnInit(): void {
     const idParam = this.route.snapshot.paramMap.get('id');
@@ -214,15 +214,19 @@ export class ArtisanWizard implements OnInit, OnDestroy {
   }
 
   goToStep(stepNum: number): void {
-    if (stepNum < 1 || stepNum > this.steps.length) return;
+    if (stepNum < 1 || stepNum > 3) return;
     if (stepNum > this.currentStep() && !this.validateCurrentStep()) return;
     this.errorBanner.set(null);
     this.currentStep.set(stepNum);
   }
 
-  nextStep(): void {
+  async nextStep(): Promise<void> {
     if (!this.validateCurrentStep()) return;
-    if (this.currentStep() < this.steps.length) {
+    if (!this.isPreview() && !(await this.saveDraft())) return;
+    if (this.currentStep() < 3) {
+      if (!this.isPreview()) {
+        void this.saveDraft();
+      }
       this.currentStep.update((s) => s + 1);
     }
   }
@@ -234,21 +238,37 @@ export class ArtisanWizard implements OnInit, OnDestroy {
     }
   }
 
-  private validateCurrentStep(): boolean {
-    const step = this.currentStep();
+  async saveAndExit(): Promise<void> {
+    if (!this.isPreview()) {
+      if (!(await this.saveDraft())) return;
+    }
+    void this.router.navigate(['/provider/listings'], {
+      queryParams: this.previewQueryParams(),
+    });
+  }
+
+  private validateCurrentStep(step = this.currentStep()): boolean {
     if (step === 1) {
       if (!this.title.trim() || this.title.trim().length < 3) {
-        this.errorBanner.set('Please enter a valid Artisan business name (at least 3 characters).');
+        this.errorBanner.set('Please enter a valid business name (at least 3 characters).');
         return false;
       }
-      if (!this.description.trim() || this.description.trim().length < 15) {
-        this.errorBanner.set('Please enter a detailed business description (at least 15 characters).');
+      if (!this.description.trim() || this.description.trim().length < 10) {
+        this.errorBanner.set('Please enter a short description (at least 10 characters).');
+        return false;
+      }
+      if (!this.district || !this.locality.trim()) {
+        this.errorBanner.set('Please provide your district and town/locality.');
+        return false;
+      }
+      if (!(this.phone.trim() || this.whatsapp.trim() || this.email.trim())) {
+        this.errorBanner.set('Please provide at least one contact phone, WhatsApp, or email.');
         return false;
       }
     }
     if (step === 2) {
-      if (!this.district || !this.locality.trim()) {
-        this.errorBanner.set('Please provide your business district and city/locality.');
+      if (!this.isPreview() && this.photos().length === 0) {
+        this.errorBanner.set('Please upload at least one business photograph.');
         return false;
       }
     }
@@ -263,6 +283,7 @@ export class ArtisanWizard implements OnInit, OnDestroy {
       return null;
     }
 
+    if (this.isSaving() || (!this.listingId() && !this.validateCurrentStep(1))) return null;
     this.errorBanner.set(null);
     this.isSaving.set(true);
 
@@ -293,7 +314,7 @@ export class ArtisanWizard implements OnInit, OnDestroy {
         whatsapp_number: this.normalizeWhatsappNumber(this.whatsapp),
         email: this.email.trim() || null,
         website_url: this.website.trim() || null,
-        social_links: Object.keys(socialLinks).length > 0 ? socialLinks : null,
+        social_links: socialLinks,
         opening_hours: this.openingHours.trim() || null,
       };
 
@@ -595,8 +616,13 @@ export class ArtisanWizard implements OnInit, OnDestroy {
   }
 
   submitListing(): void {
+    if (this.isSubmitting()) return;
     if (this.isPreview()) {
       this.errorBanner.set('Submitting listings for verification is disabled in Preview Mode.');
+      return;
+    }
+    if (!this.declarationAccepted) {
+      this.errorBanner.set('Please confirm the accuracy declaration before submitting.');
       return;
     }
     if (!this.validateCurrentStep()) return;

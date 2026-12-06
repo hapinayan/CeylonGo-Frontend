@@ -136,7 +136,7 @@
                 <strong>{{ b.booking_reference || ('#' + b.id) }}</strong>
                 <span> · {{ b.quantity }} vehicle(s) · {{ b.status | titlecase }}</span>
               </div>
-              <span class="conflict-dates">{{ b.starts_at | date:'mediumDate' }} → {{ b.ends_at | date:'mediumDate' }}</span>
+              <span class="conflict-dates">{{ formatSriLankaDate(b.starts_at) }} → {{ formatSriLankaDate(b.ends_at) }}</span>
             </div>
           } @empty {
             <p class="muted">No active or pending bookings on this listing.</p>
@@ -196,7 +196,7 @@
                 <div class="slot-card" [class.blocked]="!slot.is_open">
                   <div>
                     <strong>{{ unitLabel(slot.unit_id) }}</strong>
-                    <div class="slot-dates">{{ slot.starts_at | date:'mediumDate' }} → {{ slot.ends_at | date:'mediumDate' }}</div>
+                    <div class="slot-dates">{{ formatSriLankaDate(slot.starts_at) }} → {{ formatSriLankaDate(slot.ends_at) }}</div>
                   </div>
                   <div class="slot-right">
                     <span class="slot-state" [class.open]="slot.is_open">{{ slot.is_open ? 'Open' : 'Blocked' }}</span>
