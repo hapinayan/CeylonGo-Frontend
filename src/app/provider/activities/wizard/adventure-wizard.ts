@@ -61,13 +61,13 @@ export class AdventureWizard implements OnInit, OnDestroy {
   readonly previewQueryParams = this.previewService.queryParams;
 
   readonly steps = [
-    { num: 1, label: 'Basic Info' },
-    { num: 2, label: 'Location & Meeting' },
-    { num: 3, label: 'Photos & Details' },
-    { num: 4, label: 'Pricing & Slots' },
-    { num: 5, label: 'Safety & Policy' },
-    { num: 6, label: 'Verification' },
+    { num: 1, label: 'Service Details' },
+    { num: 2, label: 'Photos & Pricing' },
+    { num: 3, label: 'Verify & Submit' },
   ];
+
+  readonly showAdditionalStep1 = signal<boolean>(false);
+  readonly showAdditionalStep2 = signal<boolean>(false);
 
   readonly categories = ACTIVITY_CATEGORIES;
 
@@ -205,7 +205,7 @@ export class AdventureWizard implements OnInit, OnDestroy {
       return;
     }
 
-    this.initializeServerDraft();
+    this.isLoading.set(false);
   }
 
   ngOnDestroy(): void {
@@ -262,12 +262,12 @@ export class AdventureWizard implements OnInit, OnDestroy {
     if (id) {
       this.loadExistingDraft(id);
     } else {
-      this.initializeServerDraft();
+      void this.saveDraftProgress();
     }
   }
 
   goToStep(stepNum: number): void {
-    if (stepNum < 1 || stepNum > 6) return;
+    if (stepNum < 1 || stepNum > 3) return;
     if (stepNum < this.currentStep()) {
       this.errorMessage.set(null);
       this.currentStep.set(stepNum);
@@ -275,7 +275,6 @@ export class AdventureWizard implements OnInit, OnDestroy {
     }
     if (stepNum === this.currentStep()) return;
 
-    // Allow forward navigation step-by-step via validation
     if (stepNum === this.currentStep() + 1) {
       void this.nextStep();
     }
@@ -289,7 +288,7 @@ export class AdventureWizard implements OnInit, OnDestroy {
     }
 
     if (this.isPreview() || this.isSuspended()) {
-      if (step < 6) this.currentStep.set(step + 1);
+      if (step < 3) this.currentStep.set(step + 1);
       return;
     }
 
@@ -298,10 +297,19 @@ export class AdventureWizard implements OnInit, OnDestroy {
       return;
     }
 
-    if (step < 6) {
+    if (step < 3) {
       this.currentStep.set(step + 1);
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
+  }
+
+  async saveAndExit(): Promise<void> {
+    if (!this.isPreview() && !this.isSuspended()) {
+      if (!(await this.persistCurrentStep(this.currentStep(), true))) return;
+    }
+    void this.router.navigate(['/provider/listings'], {
+      queryParams: this.previewQueryParams(),
+    });
   }
 
   prevStep(): void {
@@ -575,6 +583,7 @@ export class AdventureWizard implements OnInit, OnDestroy {
   }
 
   async submitForVerification(): Promise<void> {
+    if (this.isSubmitting()) return;
     this.errorMessage.set(null);
     if (this.isPreview()) {
       this.errorMessage.set('Submitting listings is disabled in Preview Mode.');
@@ -585,7 +594,7 @@ export class AdventureWizard implements OnInit, OnDestroy {
       return;
     }
 
-    for (let step = 1; step <= 5; step++) {
+    for (let step = 1; step <= 2; step++) {
       if (!this.validateStep(step)) {
         this.currentStep.set(step);
         return;
@@ -608,7 +617,7 @@ export class AdventureWizard implements OnInit, OnDestroy {
 
     this.isSubmitting.set(true);
     try {
-      const saved = await this.persistCurrentStep(5, false, true);
+      const saved = await this.persistCurrentStep(2, false, true);
       if (!saved) {
         return;
       }
@@ -648,18 +657,6 @@ export class AdventureWizard implements OnInit, OnDestroy {
   }
 
   // --- Internal Server Draft Sync Helpers ---
-  private initializeServerDraft(): void {
-    this.isLoading.set(true);
-    this.errorMessage.set(null);
-    void this.ensureServerDraft()
-      .then(() => {
-        this.isLoading.set(false);
-      })
-      .catch(() => {
-        this.isLoading.set(false);
-      });
-  }
-
   private async ensureServerDraft(): Promise<number> {
     const existing = this.listingId();
     if (existing !== null) {
@@ -877,34 +874,26 @@ export class AdventureWizard implements OnInit, OnDestroy {
   private validateStep(step: number): boolean {
     if (step === 1) {
       if (this.title.trim().length < 3) {
-        this.errorMessage.set('Activity name must be at least 3 characters.');
+        this.errorMessage.set('Experience name must be at least 3 characters.');
         return false;
       }
       if (!this.activityCategory) {
-        this.errorMessage.set('Please select an activity category.');
+        this.errorMessage.set('Please select an experience category.');
         return false;
       }
       const combined = this.composeDescription();
       if (this.shortDescription.trim().length < 5 || combined.length < 10) {
         this.errorMessage.set(
-          'Please provide a short description and at least 10 characters total describing the activity.'
+          'Please provide a short description (at least 10 characters total).'
         );
         return false;
       }
-      if (!this.durationMinutes || Number(this.durationMinutes) < 1) {
-        this.errorMessage.set('Duration must be at least 1 minute.');
-        return false;
-      }
-      return true;
-    }
-
-    if (step === 2) {
       if (!this.province || !this.district) {
         this.errorMessage.set('Province and district are required.');
         return false;
       }
       if (this.locality.trim().length < 2) {
-        this.errorMessage.set('Activity location / town is required.');
+        this.errorMessage.set('Town or area is required.');
         return false;
       }
       if (this.meetingPoint.trim().length < 1) {
@@ -914,17 +903,17 @@ export class AdventureWizard implements OnInit, OnDestroy {
       return true;
     }
 
-    if (step === 3) {
+    if (step === 2) {
       if (this.photos().length === 0) {
-        this.errorMessage.set('Please upload at least one activity photograph.');
+        this.errorMessage.set('Please upload at least one experience photograph.');
         return false;
       }
-      return true;
-    }
-
-    if (step === 4) {
       if (!this.price || Number(this.price) <= 0) {
         this.errorMessage.set('Price per participant must be greater than LKR 0.');
+        return false;
+      }
+      if (!this.durationMinutes || Number(this.durationMinutes) < 1) {
+        this.errorMessage.set('Duration must be at least 1 minute.');
         return false;
       }
       const minP = Number(this.minParticipants);
@@ -935,13 +924,9 @@ export class AdventureWizard implements OnInit, OnDestroy {
         );
         return false;
       }
-      return true;
-    }
-
-    if (step === 5) {
       if (this.safetyInstructions.trim().length < 5) {
         this.errorMessage.set(
-          'Safety instructions are required before submitting your activity.'
+          'Essential safety instructions are required before submitting your experience.'
         );
         return false;
       }
@@ -983,6 +968,7 @@ export class AdventureWizard implements OnInit, OnDestroy {
     isManualSave = false,
     includeEvidence = false
   ): Promise<boolean> {
+    if (this.isSaving() || (!this.listingId() && !this.validateStep(1))) return false;
     this.isSaving.set(true);
     try {
       const id = await this.ensureServerDraft();
