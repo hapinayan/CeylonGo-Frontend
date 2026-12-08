@@ -52,6 +52,7 @@ export class ProviderLayout implements OnInit {
     { label: 'Add New Service', route: '/provider/services/new', icon: 'add_circle' },
     { label: 'Availability', route: '/provider/availability', icon: 'event_available' },
     { label: 'Bookings', route: '/provider/bookings', icon: 'calendar_month' },
+    { label: 'Reviews', route: '/provider/reviews', icon: 'star' },
     { label: 'Wallet', route: '/provider/wallet', icon: 'account_balance_wallet' },
     { label: 'Community', route: '/provider/community', icon: 'forum' },
     { label: 'Settings', route: '/provider/settings', icon: 'settings' },

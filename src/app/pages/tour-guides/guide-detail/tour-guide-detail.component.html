@@ -405,32 +405,7 @@
             </section>
 
             <!-- Reviews & Ratings -->
-            <section class="content-card">
-              <div class="reviews-header-row">
-                <h2 class="section-heading">Reviews &amp; Ratings</h2>
-                @if (g.reviewsCount > 0) {
-                  <span class="overall-rating-pill">★ {{ g.rating | number:'1.1-1' }} · {{ g.reviewsCount }} reviews</span>
-                }
-              </div>
-
-              @if (g.reviews && g.reviews.length > 0) {
-                <div class="reviews-list">
-                  @for (rev of g.reviews; track rev.id) {
-                    <article class="review-item-card">
-                      <div class="review-item-top">
-                        <strong>{{ rev.authorName }}</strong>
-                        <span class="review-score">★ {{ rev.rating | number:'1.1-1' }} · {{ rev.date }}</span>
-                      </div>
-                      <p class="review-comment">{{ rev.comment }}</p>
-                    </article>
-                  }
-                </div>
-              } @else {
-                <div class="reviews-empty-state">
-                  No traveler reviews have been submitted for this guide yet.
-                </div>
-              }
-            </section>
+            <app-listing-reviews-section [listingId]="+g.id" title="Reviews & Ratings" />
           </div>
 
           <!-- RIGHT COLUMN (33%): Compact Sticky Booking Card -->

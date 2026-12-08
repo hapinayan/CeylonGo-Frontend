@@ -5,7 +5,7 @@ import { User } from '../../../core/models/auth.models';
 import { ExperienceIcon } from '../../../experiences/components/icon';
 import { AccountProfileAvatarComponent } from '../../account/account-profile-avatar.component';
 
-export type TravelerAccountSection = 'profile' | 'bookings' | 'wishlist' | 'notifications' | 'settings';
+export type TravelerAccountSection = 'profile' | 'bookings' | 'reviews' | 'wishlist' | 'notifications' | 'settings';
 
 @Component({
   selector: 'app-traveler-account-sidebar',
@@ -37,6 +37,8 @@ export class TravelerAccountSidebar {
         return 'My Profile';
       case 'bookings':
         return 'My Bookings';
+      case 'reviews':
+        return 'My Reviews';
       case 'wishlist':
         return 'Wishlist';
       case 'notifications':

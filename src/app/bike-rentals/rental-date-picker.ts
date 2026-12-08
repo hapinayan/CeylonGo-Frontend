@@ -59,6 +59,7 @@ export class RentalDatePicker {
   readonly pickupTime = linkedSignal(() => this.initialDates()?.pickup_at.slice(11, 16) ?? '09:00');
   readonly dropoffTime = linkedSignal(() => this.initialDates()?.return_at.slice(11, 16) ?? '09:00');
   readonly quantity = linkedSignal(() => Math.max(1, Math.min(20, this.initialQuantity() || 1)));
+  readonly quantityInput = linkedSignal(() => String(this.quantity()));
   readonly busy = signal(false);
   readonly error = signal('');
   readonly quoteState = signal<QuoteState>({ kind: 'idle' });
@@ -130,13 +131,29 @@ export class RentalDatePicker {
   }
 
   edited(): void {
+    this.error.set('');
     this.checks.next(null);
     this.quoteState.set({ kind: 'idle' });
+  }
+
+  onQuantityInput(raw: string): void {
+    this.quantityInput.set(raw);
+    const parsed = Number(raw);
+    if (Number.isInteger(parsed) && parsed >= 1 && parsed <= 20) {
+      this.quantity.set(parsed);
+    }
+    this.edited();
   }
 
   check(event: Event): void {
     event.preventDefault();
     this.edited();
+    const rawQty = Number(this.quantityInput());
+    if (!Number.isInteger(rawQty) || rawQty < 1 || rawQty > 20) {
+      this.error.set('Enter a valid vehicle quantity between 1 and 20.');
+      return;
+    }
+    this.quantity.set(rawQty);
     const window = dateWindow(this.pickup(), this.pickupTime(), this.dropoff(), this.dropoffTime());
     if (!window.dates) {
       this.error.set(window.error);

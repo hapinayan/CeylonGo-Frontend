@@ -15,11 +15,12 @@ import { AuthModalService } from '../../core/services/auth-modal.service';
 import { AuthService } from '../../core/services/auth.service';
 import { HomestayService } from '../../core/services/homestay.service';
 import { ServiceWeatherCardComponent } from '../../shared/components/service-weather-card/service-weather-card';
+import { ListingReviewsSectionComponent } from '../../shared/components/listing-reviews-section/listing-reviews-section.component';
 
 @Component({
   selector: 'app-homestay-detail',
   standalone: true,
-  imports: [Recommendations, CommonModule, FormsModule, RouterLink, ServiceWeatherCardComponent],
+  imports: [Recommendations, CommonModule, FormsModule, RouterLink, ServiceWeatherCardComponent, ListingReviewsSectionComponent],
   templateUrl: './homestay-detail.html',
   styleUrl: './homestay-detail.scss',
 })
