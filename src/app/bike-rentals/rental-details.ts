@@ -1,12 +1,18 @@
 import { Recommendations } from '../recommendations/recommendations';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { catchError, combineLatest, map, of, startWith, Subject, switchMap } from 'rxjs';
 import { LocationPickerComponent } from '../shared/components/location-picker/location-picker.component';
 import { ServiceWeatherCardComponent } from '../shared/components/service-weather-card/service-weather-card';
+import { ListingReviewsSectionComponent } from '../shared/components/listing-reviews-section/listing-reviews-section.component';
 import { RentalApi } from './rental-api';
 import { CheckedRentalDates, RentalDatePicker } from './rental-date-picker';
+import {
+  RentalBookingStateService,
+  sanitizeRentalRequirements,
+  sanitizeRentalSpecifications,
+} from './rental-booking-state.service';
 import { RentalReviews, RentalVehicle, formatLkr } from './rental-models';
 import { previewVehicle, rentalPreviewEnabled } from './rental-preview';
 import { RentalWishlist } from './rental-wishlist';
@@ -22,11 +28,6 @@ type AvailabilityState =
   | { status: 'error' }
   | { status: 'ready'; available: boolean };
 
-type ReviewsState =
-  | { status: 'loading' }
-  | { status: 'error' }
-  | { status: 'ready'; data: RentalReviews };
-
 @Component({
   selector: 'app-rental-details',
   imports: [
@@ -36,6 +37,7 @@ type ReviewsState =
     RentalDatePicker,
     LocationPickerComponent,
     ServiceWeatherCardComponent,
+    ListingReviewsSectionComponent,
   ],
   templateUrl: './rental-details.html',
   styleUrl: './rental-details.scss',
@@ -43,16 +45,18 @@ type ReviewsState =
 })
 export class RentalDetails {
   private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
   private readonly api = inject(RentalApi);
+  private readonly bookingState = inject(RentalBookingStateService);
 
   private readonly retryVehicle$ = new Subject<void>();
   private readonly retryAvailability$ = new Subject<void>();
-  private readonly retryReviews$ = new Subject<void>();
 
   readonly params = toSignal(this.route.queryParamMap, { initialValue: this.route.snapshot.queryParamMap });
   readonly preview = computed(() => rentalPreviewEnabled && this.params().get('preview') === '1');
 
   readonly selectedDates = signal<CheckedRentalDates | null>(null);
+  readonly redirectNotice = signal(this.bookingState.consumeRedirectNotice());
   readonly shareNotice = signal('');
   readonly lightboxIndex = signal<number | null>(null);
 
@@ -60,6 +64,19 @@ export class RentalDetails {
     this.route.paramMap.pipe(map((p) => Number(p.get('id')))),
     { initialValue: Number(this.route.snapshot.paramMap.get('id')) },
   );
+
+  readonly savedSelection = computed(() => {
+    const id = this.vehicleId();
+    return Number.isInteger(id) && id > 0 ? this.bookingState.loadSelection(id) : null;
+  });
+
+  readonly canContinueToBooking = computed(() => {
+    const checked = this.selectedDates();
+    if (!checked) return false;
+    if (!this.preview() && !checked.totalPrice) return false;
+    const pickupMs = Date.parse(checked.dates.pickup_at);
+    return Number.isFinite(pickupMs) && pickupMs > Date.now();
+  });
 
   readonly vehicleState = toSignal(
     combineLatest([this.route.paramMap, this.route.queryParamMap]).pipe(
@@ -131,35 +148,6 @@ export class RentalDetails {
     { initialValue: { status: 'idle' } as AvailabilityState },
   );
 
-  readonly reviewsState = toSignal(
-    combineLatest([this.route.paramMap, this.route.queryParamMap]).pipe(
-      switchMap(([params, qParams]) => {
-        const id = Number(params.get('id'));
-        const isPreview = rentalPreviewEnabled && qParams.get('preview') === '1';
-        if (!Number.isInteger(id) || id <= 0) {
-          return of<ReviewsState>({ status: 'error' });
-        }
-        return this.retryReviews$.pipe(
-          startWith(undefined),
-          switchMap(() => {
-            if (isPreview) {
-              return of<ReviewsState>({
-                status: 'ready',
-                data: { items: [], total: 0, average_rating: 0 },
-              });
-            }
-            return this.api.reviews(id).pipe(
-              map((data): ReviewsState => ({ status: 'ready', data })),
-              startWith<ReviewsState>({ status: 'loading' }),
-              catchError(() => of<ReviewsState>({ status: 'error' })),
-            );
-          }),
-        );
-      }),
-    ),
-    { initialValue: { status: 'loading' } as ReviewsState },
-  );
-
   readonly formatLkr = formatLkr;
 
   galleryPhotos(vehicle: RentalVehicle): string[] {
@@ -191,7 +179,16 @@ export class RentalDetails {
   }
 
   isMotorized(vehicle: RentalVehicle): boolean {
+    if (vehicle.vehicle_type === 'bicycle') return false;
     return vehicle.requires_driving_license ?? (vehicle.vehicle_type === 'bike');
+  }
+
+  specificationsList(vehicle: RentalVehicle): string[] {
+    return sanitizeRentalSpecifications(vehicle.rental?.specifications);
+  }
+
+  providerRequirementsList(vehicle: RentalVehicle): string[] {
+    return sanitizeRentalRequirements(vehicle.rental?.requirements, this.isMotorized(vehicle));
   }
 
   pickupCoordinates(vehicle: RentalVehicle): { lat: number; lng: number } | null {
@@ -205,26 +202,28 @@ export class RentalDetails {
     return Number.isFinite(lat) && Number.isFinite(lng) ? { lat, lng } : null;
   }
 
-  bookingQueryParams(vehicle: RentalVehicle): Record<string, string | number> {
-    const out: Record<string, string | number> = {};
-    if (this.preview()) out['preview'] = '1';
+  onDatesChecked(vehicle: RentalVehicle, checked: CheckedRentalDates | null): void {
+    this.redirectNotice.set('');
+    this.selectedDates.set(checked);
+    if (checked && (this.preview() || checked.totalPrice)) {
+      this.bookingState.saveSelection(vehicle.id, vehicle.vehicle_type, checked);
+    }
+  }
+
+  continueToBooking(vehicle: RentalVehicle): void {
     const checked = this.selectedDates();
-    if (checked) {
-      out['pickup_at'] = checked.dates.pickup_at;
-      out['return_at'] = checked.dates.return_at;
-      out['days'] = checked.days;
-      out['hours'] = checked.hours;
-      out['quantity'] = checked.quantity ?? 1;
-      if (checked.totalPrice) out['total'] = checked.totalPrice;
-    } else {
-      const q = this.params();
-      if (q.get('pickup')) out['pickup'] = q.get('pickup')!;
-      if (q.get('dropoff') ?? q.get('return')) out['dropoff'] = (q.get('dropoff') ?? q.get('return'))!;
-    }
-    if (!out['days'] && vehicle.price_per_day) {
-      out['days'] = 1;
-    }
-    return out;
+    if (!checked || !this.canContinueToBooking()) return;
+    this.bookingState.saveSelection(vehicle.id, vehicle.vehicle_type, checked);
+    const queryParams: Record<string, string | number> = {
+      pickup_at: checked.dates.pickup_at,
+      return_at: checked.dates.return_at,
+      days: checked.days,
+      hours: checked.hours,
+      quantity: checked.quantity ?? 1,
+    };
+    if (checked.totalPrice) queryParams['total'] = checked.totalPrice;
+    if (this.preview()) queryParams['preview'] = '1';
+    void this.router.navigate(['/bicycles', vehicle.id, 'booking'], { queryParams });
   }
 
   retryVehicle(): void {
@@ -233,13 +232,6 @@ export class RentalDetails {
 
   retryAvailability(): void {
     this.retryVehicle$.next();
-    this.retryAvailability$.next();
-    this.retryReviews$.next();
-  }
-
-  retryReviews(): void {
-    this.retryVehicle$.next();
-    this.retryReviews$.next();
     this.retryAvailability$.next();
   }
 

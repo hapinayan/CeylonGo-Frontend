@@ -132,6 +132,14 @@ export const ADMIN_ROUTES: Routes = [
           ),
       },
       {
+        path: 'reviews',
+        data: { breadcrumb: 'Reviews Management' },
+        loadComponent: () =>
+          import('./pages/reviews/admin-reviews.component').then(
+            (m) => m.AdminReviewsComponent
+          ),
+      },
+      {
         path: 'reports',
         data: { breadcrumb: 'Reports & Analytics' },
         loadComponent: () =>

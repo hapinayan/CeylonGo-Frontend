@@ -173,6 +173,15 @@ export class AdminSidebarComponent {
           tooltip: 'Review, comment & discussion moderation',
           isImplemented: true,
         },
+        {
+          id: 'reviews',
+          label: 'Reviews Management',
+          route: '/admin/reviews',
+          icon: 'star',
+          badge: 'Active',
+          tooltip: 'Verified booking review moderation',
+          isImplemented: true,
+        },
       ],
     },
     {

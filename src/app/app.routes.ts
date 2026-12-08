@@ -184,6 +184,14 @@ export const routes: Routes = [
             .then(module => module.travelerBookingRoutes)
       },
       {
+        path: 'my-reviews',
+        canActivate: [travelerAuthGuard],
+        title: 'My Reviews | CeylonGo',
+        loadComponent: () =>
+          import('./traveler-account/traveler-reviews.component')
+            .then(m => m.TravelerReviewsComponent),
+      },
+      {
         path: 'wishlist',
         loadChildren: () =>
           import('./traveler-wishlist/wishlist.routes')
@@ -530,6 +538,14 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./provider/bookings/provider-bookings').then(
             (m) => m.ProviderBookings
+          ),
+      },
+      {
+        path: 'reviews',
+        title: 'Reviews | Provider Portal',
+        loadComponent: () =>
+          import('./provider/reviews/provider-reviews.component').then(
+            (m) => m.ProviderReviewsComponent
           ),
       },
       {

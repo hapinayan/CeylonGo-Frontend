@@ -14,6 +14,7 @@ import { AuthService } from '../../../core/services/auth.service';
 import { TourGuideService } from '../../../core/services/tour-guide.service';
 import { LocationPickerComponent } from '../../../shared/components/location-picker/location-picker.component';
 import { ServiceWeatherCardComponent } from '../../../shared/components/service-weather-card/service-weather-card';
+import { ListingReviewsSectionComponent } from '../../../shared/components/listing-reviews-section/listing-reviews-section.component';
 
 @Component({
   selector: 'app-tour-guide-detail',
@@ -25,6 +26,7 @@ import { ServiceWeatherCardComponent } from '../../../shared/components/service-
     RouterModule,
     LocationPickerComponent,
     ServiceWeatherCardComponent,
+    ListingReviewsSectionComponent,
   ],
   templateUrl: './tour-guide-detail.component.html',
   styleUrl: './tour-guide-detail.component.scss',

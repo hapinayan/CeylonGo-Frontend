@@ -60,10 +60,14 @@
 
             <section class="booking-card">
               <div class="card-head-inline">
-                <h2>Pickup &amp; Return Details</h2>
+                <h2>Rental Summary</h2>
                 @if (selectedDates() && !editingDates()) {
                   <button type="button" class="link-btn" (click)="editingDates.set(true)">
-                    Edit selection
+                    Edit Dates
+                  </button>
+                } @else if (editingDates()) {
+                  <button type="button" class="link-btn" (click)="cancelEditDates(vehicle)">
+                    Cancel
                   </button>
                 }
               </div>
@@ -85,7 +89,7 @@
                   </div>
                   <div>
                     <dt>Vehicles Requested</dt>
-                    <dd>{{ vehicleQuantity() }} {{ vehicleQuantity() === 1 ? 'vehicle' : 'vehicles' }}</dd>
+                    <dd>{{ vehicleQuantity() ?? 1 }} {{ (vehicleQuantity() ?? 1) === 1 ? 'vehicle' : 'vehicles' }}</dd>
                   </div>
                   <div>
                     <dt>Pickup Location</dt>
@@ -98,11 +102,11 @@
                   [id]="vehicle.id"
                   [preview]="preview()"
                   [showQuantity]="true"
-                  [initialQuantity]="vehicleQuantity()"
+                  [initialQuantity]="vehicleQuantity() ?? 1"
                   [pickupDate]="params().get('pickup') || ''"
                   [returnDate]="params().get('dropoff') || params().get('return') || ''"
                   [initialDates]="selectedDates()?.dates || null"
-                  (checked)="onDatesChecked($event)" />
+                  (checked)="onDatesChecked($event, vehicle)" />
               }
             </section>
 
@@ -173,10 +177,10 @@
                 <p class="helper-copy"><strong>Bicycle Rental:</strong> No motorized driving license is required for this bicycle.</p>
               }
 
-              @if (vehicle.rental?.requirements || vehicle.rental?.cancellation_policy || vehicle.cancellation_policy) {
+              @if (providerRequirementsList(vehicle).length || vehicle.rental?.cancellation_policy || vehicle.cancellation_policy) {
                 <ul class="requirements-list">
-                  @if (vehicle.rental?.requirements) {
-                    <li>{{ vehicle.rental!.requirements }}</li>
+                  @if (providerRequirementsList(vehicle).length) {
+                    <li>{{ providerRequirementsList(vehicle).join(' ') }}</li>
                   }
                   @if (vehicle.rental?.cancellation_policy || vehicle.cancellation_policy) {
                     <li><strong>Cancellation Policy:</strong> {{ vehicle.rental?.cancellation_policy || vehicle.cancellation_policy }}</li>
@@ -220,19 +224,19 @@
                 </div>
                 <div class="summary-row">
                   <span>Vehicles</span>
-                  <strong>{{ vehicleQuantity() }}</strong>
+                  <strong>{{ vehicleQuantity() ?? '—' }}</strong>
                 </div>
               </div>
 
               <div class="summary-total">
                 <span>Total Amount</span>
-                <strong>{{ formatLkr(estimatedTotal()) }}</strong>
+                <strong>{{ estimatedTotal() !== null ? formatLkr(estimatedTotal()) : 'Select dates' }}</strong>
               </div>
 
               <button
                 type="button"
                 class="primary-btn full-width"
-                [disabled]="revalidating()"
+                [disabled]="!canContinueToPayment(vehicle)"
                 (click)="continueToPayment(vehicle)">
                 {{ revalidating() ? 'Checking Pricing…' : 'Continue to Payment →' }}
               </button>
