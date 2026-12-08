@@ -90,9 +90,12 @@ describe('Rental details, 3-step booking checkout, and shared My Bookings integr
   it('deduplicates gallery photos and exempts bicycles from driving licence requirements', async () => {
     await harness.navigateByUrl('/bicycles/22');
     http.expectOne(`${api}/rental-vehicles/22`).flush(bicycle);
-    http.expectOne((r) => r.url === `${api}/rental-vehicles/22/reviews`).flush({ items: [], total: 0, average_rating: 0 });
     harness.detectChanges();
     await harness.fixture.whenStable();
+    http.expectOne((r) => r.url === `${api}/listings/22/reviews`).flush({
+      summary: { listing_id: 22, average_rating: null, total_reviews: 0, breakdown: { five_star: 0, four_star: 0, three_star: 0, two_star: 0, one_star: 0 } },
+      items: [], total: 0, page: 1, limit: 5, pages: 0,
+    });
     http.expectOne(`${api}/rental-wishlist/22/status`).flush({ vehicle_id: 22, saved: false });
     http
       .match(`${api}/recommendations/similar/22?limit=5`)
@@ -104,9 +107,12 @@ describe('Rental details, 3-step booking checkout, and shared My Bookings integr
 
     await harness.navigateByUrl('/bicycles/21');
     http.expectOne(`${api}/rental-vehicles/21`).flush(bike);
-    http.expectOne((r) => r.url === `${api}/rental-vehicles/21/reviews`).flush({ items: [], total: 0, average_rating: 0 });
     harness.detectChanges();
     await harness.fixture.whenStable();
+    http.expectOne((r) => r.url === `${api}/listings/21/reviews`).flush({
+      summary: { listing_id: 21, average_rating: null, total_reviews: 0, breakdown: { five_star: 0, four_star: 0, three_star: 0, two_star: 0, one_star: 0 } },
+      items: [], total: 0, page: 1, limit: 5, pages: 0,
+    });
     http.expectOne(`${api}/rental-wishlist/21/status`).flush({ vehicle_id: 21, saved: false });
     http
       .match(`${api}/recommendations/similar/21?limit=5`)
@@ -303,6 +309,80 @@ describe('Rental details, 3-step booking checkout, and shared My Bookings integr
     expect(page().textContent).toContain('Giant Talon MTB');
     expect(page().textContent).toContain('No driving licence required for this bicycle.');
     expect(page().textContent).toContain('View vehicle');
+    http.verify();
+  });
+
+  it('deduplicates specifications, strips motorbike license text on bicycles, and blocks unvalidated booking progression', async () => {
+    const noisyBicycle: RentalVehicle = {
+      ...bicycle,
+      id: 243,
+      vehicle_name: 'City Bicycle 243',
+      rental: {
+        subtype: 'city',
+        specifications: 'Helmet included | Helmet included',
+        pickup_name: 'Kallady Cycle Hub',
+        requirements:
+          'No motorized driving license required for bicycles. Minimum age: 18 years. No motorized driving license required for bicycles. Minimum age: 18 years. Valid motorcycle driving license required. Provider checks the original license at pickup.',
+        cancellation_policy: 'Free cancellation up to 24 hours before pickup.',
+      },
+    };
+
+    // Direct booking access without valid pickup_at/return_at redirects to vehicle details with notice
+    await harness.navigateByUrl('/bicycles/243/booking?days=1');
+    await harness.fixture.whenStable();
+    harness.detectChanges();
+    http.match(`${api}/rental-vehicles/243`).forEach((r) => {
+      if (!r.cancelled) r.flush(noisyBicycle);
+    });
+    harness.detectChanges();
+    await harness.fixture.whenStable();
+    http.expectOne((r) => r.url === `${api}/listings/243/reviews`).flush({
+      summary: { listing_id: 243, average_rating: null, total_reviews: 0, breakdown: { five_star: 0, four_star: 0, three_star: 0, two_star: 0, one_star: 0 } },
+      items: [], total: 0, page: 1, limit: 5, pages: 0,
+    });
+    http.expectOne(`${api}/rental-wishlist/243/status`).flush({ vehicle_id: 243, saved: false });
+    http
+      .match(`${api}/recommendations/similar/243?limit=5`)
+      .forEach((r) => r.flush({ recommendation_type: 'similar_services', items: [] }));
+    harness.detectChanges();
+
+    expect(page().textContent).toContain('Please select valid pickup and return dates and check availability before booking.');
+    expect(page().textContent).toContain('Specifications: Helmet included');
+    expect(page().textContent).not.toContain('Helmet included | Helmet included');
+    expect(page().textContent).toContain('No motorized driving license required for bicycles.');
+    expect(page().textContent).not.toContain('Valid motorcycle driving license required.');
+
+    const continueBtn = page().querySelector<HTMLButtonElement>('button.continue-booking-btn')!;
+    expect(continueBtn.disabled).toBe(true);
+    http.verify();
+  });
+
+  it('disables Continue to Payment until required fields and terms are valid and supports Edit Dates', async () => {
+    await harness.navigateByUrl(
+      '/bicycles/22/booking?pickup_at=2099-02-01T09:00:00%2B05:30&return_at=2099-02-03T09:00:00%2B05:30&days=2&quantity=1&total=2400.00',
+    );
+    http.expectOne(`${api}/rental-vehicles/22`).flush(bicycle);
+    harness.detectChanges();
+
+    expect(page().textContent).toContain('Rental Summary');
+    expect(page().textContent).toContain('LKR 2,400.00');
+
+    const continuePayBtn = [...page().querySelectorAll('button')].find((b) =>
+      b.textContent?.includes('Continue to Payment'),
+    ) as HTMLButtonElement;
+    // Disabled because termsAccepted is false
+    expect(continuePayBtn.disabled).toBe(true);
+
+    // Edit Dates opens compact picker and Cancel restores summary
+    const editBtn = [...page().querySelectorAll('button')].find((b) => b.textContent?.includes('Edit Dates'))!;
+    editBtn.click();
+    harness.detectChanges();
+    expect(page().textContent).toContain('Check availability');
+
+    const cancelBtn = [...page().querySelectorAll('button')].find((b) => b.textContent?.includes('Cancel'))!;
+    cancelBtn.click();
+    harness.detectChanges();
+    expect(page().textContent).toContain('Edit Dates');
     http.verify();
   });
 });

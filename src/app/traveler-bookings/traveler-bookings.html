@@ -182,6 +182,12 @@
         @if (canCancelLiveBooking(b)) {
           <div class="detail-footer-actions">
             <a routerLink="/my-bookings" class="btn-outline">Back to Bookings</a>
+            <app-booking-review-action
+              [bookingId]="b.id"
+              [bookingStatus]="b.status"
+              [serviceName]="b.title"
+              [bookingReference]="b.reference || '#' + b.id"
+            />
             <button type="button" class="btn-danger-outline" (click)="openCancelDialog()">
               Cancel Booking
             </button>
@@ -189,6 +195,12 @@
         } @else {
           <div class="detail-footer-actions">
             <a routerLink="/my-bookings" class="btn-outline">Back to Bookings</a>
+            <app-booking-review-action
+              [bookingId]="b.id"
+              [bookingStatus]="b.status"
+              [serviceName]="b.title"
+              [bookingReference]="b.reference || '#' + b.id"
+            />
           </div>
         }
       </article>
@@ -355,6 +367,12 @@
                   <span class="price-caption">Total</span>
                   <strong class="amount">{{ booking.currency }} {{ booking.amount | number: '1.0-2' }}</strong>
                 </div>
+                <app-booking-review-action
+                  [bookingId]="booking.id"
+                  [bookingStatus]="booking.status"
+                  [serviceName]="booking.title"
+                  [bookingReference]="booking.reference || '#' + booking.id"
+                />
                 <a
                   class="btn-view-details"
                   [routerLink]="[booking.service, booking.id]"

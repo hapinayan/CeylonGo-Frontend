@@ -59,6 +59,16 @@
     </a>
 
     <a
+      routerLink="/my-reviews"
+      [attr.aria-current]="active() === 'reviews' ? 'page' : null"
+      [class.is-active]="active() === 'reviews'"
+      (click)="closeMobileMenu()"
+    >
+      <app-experience-icon name="star" />
+      <span>My Reviews</span>
+    </a>
+
+    <a
       routerLink="/wishlist"
       [queryParams]="preview() ? { preview: '1' } : {}"
       [attr.aria-current]="active() === 'wishlist' ? 'page' : null"

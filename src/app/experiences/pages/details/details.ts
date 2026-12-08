@@ -16,6 +16,7 @@ import { BookingPanel } from '../../components/booking-panel';
 import { ExperienceIcon } from '../../components/icon';
 import { SaveControl } from '../../components/save-control';
 import { ServiceWeatherCardComponent } from '../../../shared/components/service-weather-card/service-weather-card';
+import { ListingReviewsSectionComponent } from '../../../shared/components/listing-reviews-section/listing-reviews-section.component';
 import { ActivityDetails, ActivitySlotDetails } from '../../models/activity';
 import { Experience } from '../../models/catalog';
 import {
@@ -58,6 +59,7 @@ type DetailState =
     BookingPanel,
     SaveControl,
     ServiceWeatherCardComponent,
+    ListingReviewsSectionComponent,
   ],
   templateUrl: './details.html',
   styleUrls: ['../discover/discover.scss', './details.scss', '../traveler/traveler.scss'],

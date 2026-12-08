@@ -7,6 +7,7 @@ import { catchError, forkJoin, map, of, switchMap } from 'rxjs';
 import { environment } from '../../../../environments/environment';
 import { AuthModalService } from '../../../core/services/auth-modal.service';
 import { ExperienceIcon } from '../../components/icon';
+import { BookingReviewActionComponent } from '../../../shared/components/booking-review-action/booking-review-action.component';
 import {
   ActivityBookingDetailResponse,
   ActivityBookingResponse,
@@ -42,6 +43,7 @@ export interface EnrichedBookingItem {
     DatePipe,
     DecimalPipe,
     ExperienceIcon,
+    BookingReviewActionComponent,
   ],
   styleUrls: ['../discover/discover.scss', './traveler.scss'],
   encapsulation: ViewEncapsulation.None,
@@ -145,9 +147,17 @@ export interface EnrichedBookingItem {
                       <span class="price-val">
                         {{ item.booking.currency }} {{ item.booking.total_amount | number:'1.2-2' }}
                       </span>
-                      <a [routerLink]="['/experiences/bookings', item.booking.id]" class="outline-control btn-view-booking">
-                        View booking {{ item.booking.booking_reference || ('ACT-' + item.booking.id) }}
-                      </a>
+                      <div style="display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap;">
+                        <app-booking-review-action
+                          [bookingId]="item.booking.id"
+                          [bookingStatus]="item.booking.status"
+                          [serviceName]="item.experienceTitle"
+                          [bookingReference]="item.booking.booking_reference || ('ACT-' + item.booking.id)"
+                        />
+                        <a [routerLink]="['/experiences/bookings', item.booking.id]" class="outline-control btn-view-booking">
+                          View booking {{ item.booking.booking_reference || ('ACT-' + item.booking.id) }}
+                        </a>
+                      </div>
                     </div>
                   </div>
                 </article>

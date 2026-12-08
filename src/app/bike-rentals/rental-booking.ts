@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { catchError, combineLatest, firstValueFrom, map, of, startWith, Subject, switchMap } from 'rxjs';
 import { AuthModalService } from '../core/services/auth-modal.service';
 import { AuthService } from '../core/services/auth.service';
@@ -9,6 +9,7 @@ import { TravelerBackNavigationService } from '../core/services/traveler-back-na
 import { generateRequestUuid } from '../core/utils/uuid.util';
 import { MvpBookingResponse, MvpPaymentResponse, RentalApi } from './rental-api';
 import { CheckedRentalDates, RentalDatePicker } from './rental-date-picker';
+import { RentalBookingStateService, sanitizeRentalRequirements } from './rental-booking-state.service';
 import { previewEstimate, RentalBookingPreviewStore } from './rental-booking-preview.store';
 import { RentalImage } from './rental-image';
 import { RentalVehicle, formatLkr } from './rental-models';
@@ -36,10 +37,12 @@ function makeRequestKey(): string {
 })
 export class RentalBooking {
   private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
   private readonly api = inject(RentalApi);
   private readonly auth = inject(AuthService);
   private readonly authModal = inject(AuthModalService);
   private readonly previewStore = inject(RentalBookingPreviewStore);
+  private readonly bookingState = inject(RentalBookingStateService);
   private readonly retry$ = new Subject<void>();
 
   readonly params = toSignal(this.route.queryParamMap, { initialValue: this.route.snapshot.queryParamMap });
@@ -116,18 +119,21 @@ export class RentalBooking {
 
   readonly formatLkr = formatLkr;
 
-  readonly vehicleQuantity = computed(() => Math.max(1, this.selectedDates()?.quantity ?? 1));
+  readonly vehicleQuantity = computed(() => {
+    const qty = this.selectedDates()?.quantity;
+    return qty && qty > 0 ? qty : null;
+  });
 
-  readonly estimatedTotal = computed(() => {
+  readonly estimatedTotal = computed<number | null>(() => {
     const dates = this.selectedDates();
-    if (dates?.totalPrice) {
+    if (!dates) return null;
+    if (dates.totalPrice) {
       const serverNum = Number(dates.totalPrice);
       if (Number.isFinite(serverNum)) return serverNum;
     }
     const state = this.vehicleState();
-    if (state.status !== 'ready') return 0;
-    const days = dates?.days ?? 1;
-    return previewEstimate(state.vehicle.price_per_day, days) * this.vehicleQuantity();
+    if (state.status !== 'ready') return null;
+    return previewEstimate(state.vehicle.price_per_day, dates.days) * (dates.quantity ?? 1);
   });
 
   readonly confirmedTitle = computed(() => {
@@ -139,6 +145,7 @@ export class RentalBooking {
 
   constructor() {
     effect(() => {
+      const id = Number(this.route.snapshot.paramMap.get('id'));
       const q = this.params();
       const pickup_at = q.get('pickup_at');
       const return_at = q.get('return_at');
@@ -146,14 +153,49 @@ export class RentalBooking {
       const hours = Number(q.get('hours'));
       const qty = Math.max(1, Math.min(20, Number(q.get('quantity')) || 1));
       const total = q.get('total') ?? undefined;
-      if (pickup_at && return_at && Number.isFinite(days) && days > 0) {
-        this.selectedDates.set({
+      const now = Date.now();
+      const startMs = pickup_at ? Date.parse(pickup_at) : NaN;
+      const endMs = return_at ? Date.parse(return_at) : NaN;
+
+      if (
+        pickup_at &&
+        return_at &&
+        Number.isFinite(startMs) &&
+        Number.isFinite(endMs) &&
+        startMs > now &&
+        endMs > startMs &&
+        Number.isFinite(days) &&
+        days > 0
+      ) {
+        const selection: CheckedRentalDates = {
           dates: { pickup_at, return_at },
           days,
           hours: Number.isFinite(hours) && hours > 0 ? hours : days * 24,
           quantity: qty,
           totalPrice: total,
-        });
+        };
+        this.selectedDates.set(selection);
+        if (Number.isInteger(id) && id > 0) {
+          this.bookingState.saveSelection(id, '', selection);
+        }
+        return;
+      }
+
+      if (Number.isInteger(id) && id > 0) {
+        const restored = this.bookingState.loadSelection(id, now);
+        if (restored) {
+          this.selectedDates.set(restored);
+          return;
+        }
+        if (this.step() === 'review' && !this.createdBooking() && !this.editingDates()) {
+          this.bookingState.setRedirectNotice(
+            'Please select valid pickup and return dates and check availability before booking.',
+          );
+          void this.router.navigate(['/bicycles', id], {
+            queryParams: this.preview() ? { preview: '1' } : undefined,
+            replaceUrl: true,
+          });
+        }
       }
     });
 
@@ -173,10 +215,23 @@ export class RentalBooking {
     this.retry$.next();
   }
 
-  onDatesChecked(checked: CheckedRentalDates | null): void {
+  onDatesChecked(checked: CheckedRentalDates | null, vehicle?: RentalVehicle): void {
     this.selectedDates.set(checked);
     if (checked) {
       this.editingDates.set(false);
+      if (vehicle) {
+        this.bookingState.saveSelection(vehicle.id, vehicle.vehicle_type, checked);
+        const queryParams: Record<string, string | number> = {
+          pickup_at: checked.dates.pickup_at,
+          return_at: checked.dates.return_at,
+          days: checked.days,
+          hours: checked.hours,
+          quantity: checked.quantity ?? 1,
+        };
+        if (checked.totalPrice) queryParams['total'] = checked.totalPrice;
+        if (this.preview()) queryParams['preview'] = '1';
+        void this.router.navigate([], { relativeTo: this.route, queryParams, replaceUrl: true });
+      }
       // Selection changed or refreshed -> fresh request key for new reservation if no booking exists yet
       if (!this.createdBooking()) {
         this.bookingRequestKey = makeRequestKey();
@@ -186,8 +241,39 @@ export class RentalBooking {
     this.reviewError.set('');
   }
 
+  cancelEditDates(vehicle: RentalVehicle): void {
+    this.editingDates.set(false);
+    if (!this.selectedDates()) {
+      const restored = this.bookingState.loadSelection(vehicle.id);
+      if (restored) {
+        this.selectedDates.set(restored);
+      }
+    }
+  }
+
   isMotorized(vehicle: RentalVehicle): boolean {
+    if (vehicle.vehicle_type === 'bicycle') return false;
     return vehicle.requires_driving_license ?? (vehicle.vehicle_type === 'bike');
+  }
+
+  providerRequirementsList(vehicle: RentalVehicle): string[] {
+    return sanitizeRentalRequirements(vehicle.rental?.requirements, this.isMotorized(vehicle));
+  }
+
+  canContinueToPayment(vehicle: RentalVehicle): boolean {
+    if (this.revalidating() || this.editingDates()) return false;
+    const checked = this.selectedDates();
+    if (!checked) return false;
+    const pickupMs = Date.parse(checked.dates.pickup_at);
+    if (!Number.isFinite(pickupMs) || pickupMs <= Date.now()) return false;
+    if (!this.fullName().trim() || !this.email().trim()) return false;
+    if (this.isMotorized(vehicle)) {
+      if (!this.licenseConfirmed()) return false;
+      const expiry = this.licenseValidUntil().trim();
+      const returnDate = this.returnDateSriLanka(checked.dates.return_at);
+      if (!expiry || (returnDate && expiry < returnDate)) return false;
+    }
+    return this.termsAccepted();
   }
 
   categoryLabel(vehicle: RentalVehicle): string {
@@ -357,6 +443,7 @@ export class RentalBooking {
         resolved_at: nowIso,
       });
       this.step.set('confirmation');
+      this.bookingState.clearSelection(vehicle.id);
       this.backNav?.markBookingConfirmed('/bicycles');
       return;
     }
@@ -426,6 +513,7 @@ export class RentalBooking {
       }
 
       this.step.set('confirmation');
+      this.bookingState.clearSelection(vehicle.id);
       this.backNav?.markBookingConfirmed('/bicycles');
     } catch (err: unknown) {
       const httpErr = err as { status?: number; error?: { detail?: string | Array<{ msg?: string }> } };

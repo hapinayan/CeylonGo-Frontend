@@ -8,6 +8,7 @@ import { Observable, Subject, catchError, combineLatest, filter, map, of, startW
 import { User } from '../core/models/auth.models';
 import { AuthService } from '../core/services/auth.service';
 import { ExperienceIcon } from '../experiences/components/icon';
+import { BookingReviewActionComponent } from '../shared/components/booking-review-action/booking-review-action.component';
 import { AccountConfirmDialogComponent } from '../shared/account/account-confirm-dialog.component';
 import { AccountEmptyStateComponent } from '../shared/account/account-empty-state.component';
 import { AccountLoadingSkeletonComponent } from '../shared/account/account-loading-skeleton.component';
@@ -79,6 +80,7 @@ export class BookingReturnPosition {
     AccountEmptyStateComponent,
     AccountConfirmDialogComponent,
     AccountLoadingSkeletonComponent,
+    BookingReviewActionComponent,
   ],
   templateUrl: './traveler-bookings.html',
   styleUrl: './traveler-bookings.scss',

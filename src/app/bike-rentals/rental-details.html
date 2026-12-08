@@ -112,8 +112,8 @@
             @if (vehicle.description) {
               <p class="overview-copy">{{ vehicle.description }}</p>
             }
-            @if (vehicle.rental?.specifications) {
-              <p class="overview-copy"><strong>Specifications:</strong> {{ vehicle.rental!.specifications }}</p>
+            @if (specificationsList(vehicle).length) {
+              <p class="overview-copy"><strong>Specifications:</strong> {{ specificationsList(vehicle).join(' | ') }}</p>
             }
             <dl class="specs-grid">
               <div>
@@ -161,8 +161,8 @@
               } @else {
                 <li><strong>Driving License:</strong> No driving licence required for this bicycle.</li>
               }
-              @if (vehicle.rental?.requirements) {
-                <li><strong>Provider Requirements:</strong> {{ vehicle.rental!.requirements }}</li>
+              @if (providerRequirementsList(vehicle).length) {
+                <li><strong>Provider Requirements:</strong> {{ providerRequirementsList(vehicle).join(' ') }}</li>
               }
               @if (vehicle.minimum_age) {
                 <li><strong>Minimum Rider Age:</strong> {{ vehicle.minimum_age }} years and above.</li>
@@ -247,39 +247,7 @@
             </div>
           </section>
 
-          <section class="detail-card">
-            <h2>Ratings &amp; Reviews</h2>
-            @if (reviewsState().status === 'loading') {
-              <p class="muted">Loading reviews…</p>
-            } @else if (reviewsState().status === 'error') {
-              <div class="inline-alert" role="alert">
-                <span>Reviews couldn’t load right now.</span>
-                <button type="button" class="text-retry-btn" (click)="retryReviews()">Retry</button>
-              </div>
-            } @else {
-              @let rev = $any(reviewsState()).data;
-              @if (!rev.items.length) {
-                <p class="muted">No published reviews yet.</p>
-              } @else {
-                <div class="reviews-list">
-                  @for (review of rev.items; track review.id) {
-                    <article class="review-card">
-                      <div class="review-head">
-                        <strong>{{ review.reviewer_name || 'Traveler' }}</strong>
-                        <span class="star-icon">★ {{ review.rating }}</span>
-                      </div>
-                      @if (review.title) {
-                        <p><strong>{{ review.title }}</strong></p>
-                      }
-                      @if (review.comment) {
-                        <p>{{ review.comment }}</p>
-                      }
-                    </article>
-                  }
-                </div>
-              }
-            }
-          </section>
+          <app-listing-reviews-section [listingId]="vehicle.id" title="Ratings & Reviews" />
         </div>
 
         <aside class="booking-sidebar">
@@ -299,6 +267,12 @@
               </div>
             }
 
+            @if (redirectNotice()) {
+              <div class="inline-alert" role="status">
+                <span>{{ redirectNotice() }}</span>
+              </div>
+            }
+
             <div class="date-picker-wrapper">
               <app-rental-date-picker
                 [id]="vehicle.id"
@@ -306,15 +280,18 @@
                 [showQuantity]="true"
                 [pickupDate]="params().get('pickup') || ''"
                 [returnDate]="params().get('dropoff') || params().get('return') || ''"
-                (checked)="selectedDates.set($event)" />
+                [initialDates]="savedSelection()?.dates || null"
+                [initialQuantity]="savedSelection()?.quantity || 1"
+                (checked)="onDatesChecked(vehicle, $event)" />
             </div>
 
-            <a
+            <button
+              type="button"
               class="continue-booking-btn"
-              [routerLink]="['/bicycles', vehicle.id, 'booking']"
-              [queryParams]="bookingQueryParams(vehicle)">
+              [disabled]="!canContinueToBooking()"
+              (click)="continueToBooking(vehicle)">
               Continue to Booking &rarr;
-            </a>
+            </button>
 
             <p class="booking-disclaimer">
               You can review requirements and choose Academic Demo payment or Pay at Location on the next step.

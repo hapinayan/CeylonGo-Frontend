@@ -412,34 +412,7 @@
             </section>
 
             <!-- Guest Reviews Section -->
-            @if (homestay()!.reviews && homestay()!.reviews!.length > 0) {
-              <section class="reviews-section">
-                <div class="reviews-header">
-                  <h3 class="section-title">Guest Reviews</h3>
-                  <div class="reviews-summary-badge">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="#FF9F1C" stroke="#FF9F1C">
-                      <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
-                    </svg>
-                    <span>{{ homestay()!.rating }} · {{ homestay()!.review_count }} reviews</span>
-                  </div>
-                </div>
-
-                <div class="reviews-cards-grid">
-                  @for (rev of homestay()!.reviews; track rev.id) {
-                    <div class="review-card">
-                      <div class="review-author-row">
-                        <div class="author-avatar">{{ rev.author.charAt(0) }}</div>
-                        <div class="author-info">
-                          <span class="author-name">{{ rev.author }}</span>
-                          <span class="review-date">{{ rev.date }}</span>
-                        </div>
-                      </div>
-                      <p class="review-text">"{{ rev.comment }}"</p>
-                    </div>
-                  }
-                </div>
-              </section>
-            }
+            <app-listing-reviews-section [listingId]="homestay()!.id" title="Guest Reviews" />
           </div>
 
           <!-- RIGHT COLUMN: STICKY BOOKING PANEL -->
