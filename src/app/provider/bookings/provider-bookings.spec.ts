@@ -159,7 +159,7 @@ describe('ProviderBookings Component', () => {
     expect(component.isLoading()).toBe(false);
 
     const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.querySelector('.page-title')?.textContent).toContain('Provider Booking Management');
+    expect(compiled.querySelector('.page-title')?.textContent).toContain('Bookings');
     expect(compiled.textContent).toContain('#101');
     expect(compiled.textContent).toContain('#102');
     expect(compiled.textContent).toContain('CG-ADV-103');

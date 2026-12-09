@@ -1,4 +1,4 @@
-﻿<section class="account-page">
+<section class="account-page">
   <header><h1>My Profile</h1><p>Manage your contact details and verified business information.</p></header>
   @if (preview()) { <article class="card">Sign in with an approved provider account to manage your profile.</article> }
   @if (error()) { <p class="message error" role="alert">{{ error() }}</p> }
@@ -13,8 +13,9 @@
         @if (selectedPhoto() || account.avatar(); as image) { <img [src]="image" alt="Provider profile photo"> }
         @else { <span aria-hidden="true">{{ profile.full_name.slice(0, 1).toUpperCase() }}</span> }
       </div>
-      <div><h2>{{ profile.full_name }}</h2><p>{{ profile.business_name }}</p>
-        <span class="badge">{{ profile.approval_status | titlecase }}</span>
+      <div><h2>{{ profile.business_name || profile.full_name }}</h2>
+        <p>{{ profile.full_name }}</p>
+        <span class="badge" [attr.data-status]="profile.approval_status">{{ profile.approval_status | titlecase }}</span>
       </div>
       <div class="actions">
         @if (!editing()) { <button type="button" (click)="startEdit(profile)">Edit profile</button> }

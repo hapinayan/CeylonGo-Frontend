@@ -71,7 +71,7 @@ describe('providerAuthGuard', () => {
 
     const result = executeGuard() as UrlTree;
     expect(result instanceof UrlTree).toBe(true);
-    expect(router.serializeUrl(result)).toBe('/provider/login');
+    expect(router.serializeUrl(result)).toBe('/provider/login?returnUrl=%2Fprovider%2Fdashboard');
   });
 
   it('redirects to /provider/login when provider is authenticated but not approved/active', () => {
@@ -80,7 +80,7 @@ describe('providerAuthGuard', () => {
 
     const result = executeGuard() as UrlTree;
     expect(result instanceof UrlTree).toBe(true);
-    expect(router.serializeUrl(result)).toBe('/provider/login');
+    expect(router.serializeUrl(result)).toBe('/provider/login?returnUrl=%2Fprovider%2Fdashboard');
   });
 
   it('allows preview navigation in local development when preview=true without authentication', () => {
@@ -100,7 +100,7 @@ describe('providerAuthGuard', () => {
 
     const result = executeGuard('true', '/provider/dashboard?preview=true') as UrlTree;
     expect(result instanceof UrlTree).toBe(true);
-    expect(router.serializeUrl(result)).toBe('/provider/login');
+    expect(router.serializeUrl(result)).toBe('/provider/login?returnUrl=%2Fprovider%2Fdashboard%3Fpreview%3Dtrue');
     expect(previewServiceMock.syncFromNavigation).not.toHaveBeenCalled();
   });
 });

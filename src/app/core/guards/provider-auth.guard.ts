@@ -33,5 +33,7 @@ export const providerAuthGuard: CanActivateFn = (route, state) => {
     return true;
   }
 
-  return router.createUrlTree(['/provider/login']);
+  return router.createUrlTree(['/provider/login'], {
+    queryParams: state?.url ? { returnUrl: state.url } : undefined,
+  });
 };

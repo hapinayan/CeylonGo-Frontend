@@ -1,3 +1,5 @@
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
@@ -48,10 +50,10 @@ describe('ProviderCommunityComponent', () => {
     getComments: ReturnType<typeof vi.fn>;
     createComment: ReturnType<typeof vi.fn>;
   };
-  let previewFlag = false;
+  const previewFlag = signal(false);
 
   beforeEach(async () => {
-    previewFlag = false;
+    previewFlag.set(false);
     serviceSpy = {
       getPosts: vi.fn().mockReturnValue(
         of({ items: [buildProviderPost(11)], total: 1, page: 1, page_size: 10, total_pages: 1 }),
@@ -92,6 +94,8 @@ describe('ProviderCommunityComponent', () => {
       imports: [ProviderCommunityComponent],
       providers: [
         provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
         { provide: ActivatedRoute, useValue: { queryParamMap: of(convertToParamMap({})) } },
         { provide: CommunityService, useValue: serviceSpy },
         {
@@ -115,10 +119,9 @@ describe('ProviderCommunityComponent', () => {
         {
           provide: ProviderPreviewService,
           useValue: {
-            isPreview: () => previewFlag,
+            isPreview: previewFlag,
             syncFromNavigation: vi.fn(),
             previewUser: { id: 900, business_name: 'Preview Stay' },
-            sampleCommunityPosts: [buildProviderPost(9001)],
           },
         },
       ],
@@ -147,13 +150,20 @@ describe('ProviderCommunityComponent', () => {
     expect(serviceSpy.createComment).toHaveBeenCalledWith(11, 'We welcome morning groups!', 'provider');
   });
 
-  it('uses preview sample data and blocks mutations when Preview Mode is active', () => {
-    previewFlag = true;
+  it('uses the live public feed and blocks mutations in Preview Mode', () => {
+    previewFlag.set(true);
     component.switchTab('feed');
     component.loadPosts(1);
     fixture.detectChanges();
 
-    expect(component.posts()[0].id).toBe(9001);
+    expect(component.posts()[0].id).toBe(11);
+    expect(serviceSpy.getPosts).toHaveBeenLastCalledWith(
+      { page: 1, page_size: 10, search: null, author_type: null },
+      'provider',
+    );
+    component.switchTab('my-posts');
+    expect(component.posts()).toEqual([]);
+    expect(serviceSpy.getMyPosts).not.toHaveBeenCalled();
     component.openShareModal();
     expect(component.isComposerOpen()).toBe(false);
     expect(component.toast()?.message).toContain('Preview Mode');

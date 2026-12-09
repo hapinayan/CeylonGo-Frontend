@@ -1,3 +1,5 @@
+@use '../styles/portal';
+
 .listings-shell {
   display: flex;
   flex-direction: column;
@@ -821,3 +823,12 @@
   border-radius: 0.5rem;
   cursor: pointer;
 }
+
+@include portal.page('.listings-shell', '.listings-header');
+.listing-item-card, .controls-bar { @include portal.card; }
+
+.listings-grid { gap: .85rem; }
+.listing-item-card .card-content { padding: .9rem; }
+.listing-item-card :is(.listing-title, .location-line, .guide-meta-row) { overflow-wrap: anywhere; }
+.card-img-wrap { height: auto; aspect-ratio: 2.15; }
+.filter-controls-right, .search-box { min-width: 0; max-width: 100%; }

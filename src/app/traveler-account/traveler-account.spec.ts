@@ -205,6 +205,10 @@ describe('Traveler Account Management — Final API Integrations', () => {
     vi.spyOn(router, 'navigate').mockResolvedValue(true);
 
     const fixture = TestBed.createComponent(TravelerNotificationsComponent);
+    expect(fixture.componentInstance.notificationTimestamp('2026-11-20T18:35:00'))
+      .toBe('2026-11-20T18:35:00Z');
+    expect(fixture.componentInstance.notificationTimestamp('2026-11-21T00:05:00+05:30'))
+      .toBe('2026-11-21T00:05:00+05:30');
     fixture.detectChanges();
 
     // Flush polling unread-count + component initial load

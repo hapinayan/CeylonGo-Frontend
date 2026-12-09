@@ -44,6 +44,44 @@
   inset: 0;
   z-index: 1;
 
+  .hero-bg-frame {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+
+    &.is-previous {
+      z-index: 1;
+      opacity: 1;
+    }
+
+    &.is-current {
+      z-index: 2;
+      opacity: 1;
+      transition: opacity 1.2s ease-in-out;
+    }
+
+    &.is-current .hero-bg-image,
+    &.is-previous .hero-bg-image {
+      animation: hero-slow-zoom 6.2s linear both;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .hero-bg-frame {
+      display: none;
+    }
+
+    .hero-bg-frame:first-child {
+      display: block;
+      opacity: 1;
+      transition: none;
+
+      .hero-bg-image {
+        animation: none;
+      }
+    }
+  }
+
   .hero-bg-image {
     width: 100%;
     height: 100%;
@@ -54,6 +92,7 @@
 
   .hero-overlay {
     position: absolute;
+    z-index: 3;
     inset: 0;
     background: linear-gradient(
       90deg,
@@ -72,6 +111,11 @@
       );
     }
   }
+}
+
+@keyframes hero-slow-zoom {
+  from { transform: scale(1); }
+  to { transform: scale(1.065); }
 }
 
 .hero-container {

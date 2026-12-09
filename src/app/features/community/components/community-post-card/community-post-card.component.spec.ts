@@ -67,13 +67,36 @@ describe('CommunityPostCardComponent', () => {
     fixture.detectChanges();
   });
 
-  it('renders author name, verified provider badge, business name, and counts', () => {
-    const text = fixture.nativeElement.textContent;
-    expect(text).toContain('Kasun Jayawardena');
-    expect(text).toContain('Verified Service Provider');
-    expect(text).toContain('Galle Fort Heritage Crafts');
-    expect(text).toContain('4 Likes');
-    expect(text).toContain('2 Comments');
+  it('renders the public display name, role, and accessible engagement counts', () => {
+    const card: HTMLElement = fixture.nativeElement;
+    expect(card.textContent).toContain('Galle Fort Heritage Crafts');
+    expect(card.textContent).toContain('Service Provider');
+    expect(card.querySelector('[aria-label="Like, 4 likes"]')).not.toBeNull();
+    expect(card.querySelector('[aria-label="Comment, 2 comments"]')).not.toBeNull();
+  });
+
+  it('cycles real media and opens the gallery on the selected photo', () => {
+    const first = { id: 71, post_id: 15, media_type: 'image', image_url: '/one.jpg',
+      alt_text: 'First photo', display_order: 0, created_at: '' };
+    fixture.componentRef.setInput('post', { ...component.post, media: [first, { ...first, id: 72, image_url: '/two.jpg' }] });
+    const open = vi.fn();
+    component.photoClicked.subscribe(open);
+    fixture.detectChanges();
+    const card: HTMLElement = fixture.nativeElement;
+    card.querySelector<HTMLButtonElement>('[aria-label="Next photo"]')?.click();
+    fixture.detectChanges();
+    expect(card.querySelector('img')?.getAttribute('src')).toBe('/two.jpg');
+    card.querySelector<HTMLButtonElement>('.cover-photo')?.click();
+    expect(open).toHaveBeenCalledWith({ post: component.post, index: 1 });
+  });
+
+  it('prompts guests before posting a comment', () => {
+    fixture.componentRef.setInput('isAuthenticated', false);
+    const auth = vi.fn();
+    component.authRequired.subscribe(auth);
+    fixture.detectChanges();
+    fixture.nativeElement.querySelector('[aria-label="Comment, 2 comments"]').click();
+    expect(auth).toHaveBeenCalledWith('comment');
   });
 
   it('shows Report in 3-dot menu for non-owner and Edit/Delete for owner', () => {

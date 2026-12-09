@@ -1,14 +1,8 @@
 <section class="account-page">
   <header class="section-heading">
-    <div><h1>Provider Dashboard</h1><p>{{ business() || 'Manage your services, bookings and wallet.' }}</p></div>
-    @if (account.avatar(); as image) { <div class="avatar"><img [src]="image" alt="Provider profile photo"></div> }
-  </header>
-  <div class="actions" aria-label="Quick actions">
+    <div><h1>Dashboard</h1><p>{{ business() || 'Manage your services, bookings and wallet.' }}</p></div>
     <a class="action-link" routerLink="/provider/services/new" [queryParams]="previewParams()">Add New Service</a>
-    <a class="secondary" routerLink="/provider/listings" [queryParams]="previewParams()">Manage Services</a>
-    <a class="secondary" routerLink="/provider/bookings" [queryParams]="previewParams()">View Bookings</a>
-    <a class="secondary" routerLink="/provider/wallet" [queryParams]="previewMode() ? previewParams() : { topUp: 'true' }">Top Up Wallet</a>
-  </div>
+  </header>
   @if (previewMode()) {
     <article class="card"><h2>Preview Mode</h2>
       <p>{{ previewStats.total_listings }} sample services &middot; {{ previewStats.total_bookings }} sample bookings</p>
@@ -24,6 +18,16 @@
     </article>
   }
   @if (data(); as dashboard) {
+    <dl class="overview-metrics" aria-label="Business overview">
+      <div class="card overview-metric"><app-experience-icon name="grid" /><div><dt>Total services</dt><dd>{{ dashboard.total_services }}</dd></div></div>
+      <div class="card overview-metric"><app-experience-icon name="check-circle" /><div><dt>Published services</dt><dd>{{ dashboard.published_services }}</dd></div></div>
+      <div class="card overview-metric"><app-experience-icon name="calendar" /><div><dt>Total bookings</dt><dd>{{ dashboard.total_bookings }}</dd></div></div>
+      <div class="card overview-metric">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h17v13H3zM3 7V5l14-2v4m3 5h-5v4h5"/></svg>
+        <div><dt>Wallet balance</dt><dd>{{ formatLkr(dashboard.wallet_balance) }}</dd></div>
+      </div>
+    </dl>
+    <div class="overview-panels">
     <article class="card">
       <div class="section-heading"><h2>Service overview</h2><a routerLink="/provider/listings" [queryParams]="previewParams()">View services</a></div>
       <dl class="metrics">
@@ -41,19 +45,22 @@
       </dl>
     </article>
     <article class="card">
-      <div class="section-heading"><h2>Wallet</h2><a routerLink="/provider/wallet" [queryParams]="previewParams()">View wallet</a></div>
+      <div class="section-heading">
+        <h2>Wallet &amp; commission</h2>
+        <a routerLink="/provider/wallet" [queryParams]="{ topUp: 'true' }">Top Up Wallet</a>
+      </div>
       <dl class="metrics">
-        <div class="metric"><dt>Wallet balance</dt><dd><strong>{{ formatLkr(dashboard.wallet_balance) }}</strong></dd></div>
         <div class="metric"><dt>Free bookings remaining</dt><dd><strong>{{ dashboard.free_bookings_remaining }}</strong></dd></div>
         <div class="metric"><dt>Net commission paid</dt><dd><strong>{{ formatLkr(dashboard.net_commission_paid) }}</strong></dd></div>
       </dl>
     </article>
+    </div>
     @for (list of [{ title: 'Recent bookings', rows: dashboard.recent_bookings }, { title: 'Upcoming bookings', rows: dashboard.upcoming_bookings }]; track list.title) {
       <article class="card">
         <h2>{{ list.title }}</h2>
         @if (!list.rows.length) { <p>No {{ list.title.toLowerCase() }} to show.</p> }
         @else {
-          <div class="table-scroll">
+          <div class="table-scroll" tabindex="0" [attr.aria-label]="list.title">
             <table>
               <thead><tr><th>Reference</th><th>Traveler</th><th>Service</th><th>Start date</th>
                 <th>Total</th><th>Booking status</th><th>Payment status</th><th>Action</th></tr></thead>
@@ -65,7 +72,7 @@
                   <td>{{ titles()[booking.listing_id] || 'Service #' + booking.listing_id }}</td>
                   <td>{{ booking.starts_at | date:'mediumDate':'+0530' }}</td>
                   <td>{{ formatLkr(booking.total_amount) }}</td>
-                  <td><span class="badge">{{ booking.status | titlecase }}</span></td>
+                  <td><span class="badge" [attr.data-status]="booking.status">{{ booking.status | titlecase }}</span></td>
                   <td>{{ paymentStatus(booking) | titlecase }}</td>
                   <td><a routerLink="/provider/bookings" [queryParams]="previewMode() ? { bookingId: booking.id, preview: 'true' } : { bookingId: booking.id }">View details</a></td>
                 </tr>

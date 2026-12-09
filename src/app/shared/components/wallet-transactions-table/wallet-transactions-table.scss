@@ -364,3 +364,7 @@
     }
   }
 }
+
+:host(.provider-ledger) .tx-table th,
+:host(.provider-ledger) .tx-table td { padding: .6rem .65rem; }
+:host(.provider-ledger) .tx-table-responsive { max-width: 100%; overflow-x: auto; }

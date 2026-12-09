@@ -1,3 +1,5 @@
+@use '../../styles/portal';
+
 .manager-shell {
   max-width: 1180px;
   margin: 0 auto;
@@ -417,3 +419,6 @@
     grid-template-columns: 1fr;
   }
 }
+
+@include portal.page('.manager-shell', '.manager-header');
+.pkg-card, .editor-card { @include portal.card; }

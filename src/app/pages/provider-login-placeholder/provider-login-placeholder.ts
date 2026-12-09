@@ -288,7 +288,12 @@ export class ProviderLoginPlaceholder implements OnInit, AfterViewInit, OnDestro
       .subscribe({
         next: () => {
           this.isLoginSubmitting.set(false);
-          void this.router.navigate(['/provider/dashboard']);
+          const rawReturn = this.route.snapshot.queryParamMap.get('returnUrl') || '';
+          if (rawReturn.startsWith('/provider') && !rawReturn.startsWith('//')) {
+            void this.router.navigateByUrl(rawReturn);
+          } else {
+            void this.router.navigate(['/provider/dashboard']);
+          }
         },
         error: (error: ProviderAuthError) => {
           this.isLoginSubmitting.set(false);

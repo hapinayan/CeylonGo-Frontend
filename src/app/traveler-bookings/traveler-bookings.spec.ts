@@ -10,7 +10,7 @@ import { AuthService } from '../core/services/auth.service';
 import { TravelerBackNavigationService } from '../core/services/traveler-back-navigation.service';
 import { User } from '../core/models/auth.models';
 import { adapt, SharedBookingResponse } from './booking-api';
-import { bookingGroup, bookingKey, matchesBooking, uniqueBookings } from './booking-model';
+import { bookingGroup, bookingKey, matchesBooking, matchesBookingFilter, uniqueBookings } from './booking-model';
 import { canSimulateCancellation } from './booking-preview.development';
 import { travelerBookingRoutes } from './booking.routes';
 
@@ -58,7 +58,7 @@ const rentalRow: SharedBookingResponse = {
   ],
 };
 
-const sharedCategories = ['homestay', 'adventure', 'guide', 'bike', 'bicycle'];
+const sharedCategories = ['homestay', 'adventure', 'guide', 'bike', 'bicycle', 'artisan'];
 
 describe('Traveler Bookings', () => {
   const identity = signal<User | null>(null);
@@ -66,6 +66,12 @@ describe('Traveler Bookings', () => {
   let harness: RouterTestingHarness;
   const expectShared = (category: string) =>
     http.expectOne(r => r.url === base + '/bookings/my' && r.params.get('category') === category);
+  const flushListings = () => {
+    for (const request of http.match((r) => r.url.startsWith(base + '/listings/'))) {
+      const id = Number(request.request.url.split('/').at(-1));
+      request.flush({ id, title: id === 15 ? 'Local homestay' : 'Local rental', locality: 'Jaffna' });
+    }
+  };
   const body = () => harness.routeNativeElement?.textContent ?? '';
 
   beforeEach(async () => {
@@ -95,6 +101,8 @@ describe('Traveler Bookings', () => {
     expect(bookingGroup(stay, Date.parse('2095-01-01'))).toBe('upcoming');
     expect(bookingGroup(bike)).toBe('completed');
     expect(matchesBooking(bike, 'RB-4 bike')).toBe(true);
+    expect(matchesBookingFilter({ ...stay, status: 'rejected' }, 'rejected')).toBe(true);
+    expect(matchesBookingFilter({ ...stay, status: 'rejected' }, 'cancelled')).toBe(false);
   });
 
   it('uses shared GET /bookings/my categories, keeps loaded results on partial failure, and retries only that service', async () => {
@@ -106,11 +114,13 @@ describe('Traveler Bookings', () => {
     expectShared('guide').flush(null, { status: 503, statusText: 'Unavailable' });
     expectShared('bike').flush([rentalRow]);
     expectShared('bicycle').flush([]);
+    expectShared('artisan').flush([]);
+    flushListings();
     harness.detectChanges();
     expect(body()).toContain('RB-4');
     expect(body()).not.toContain('HS-4');
     expect(body()).toContain('Tour Guide bookings');
-    expect([...harness.routeNativeElement!.querySelectorAll('.filters span')].map(node => node.textContent)).toEqual(['(2)', '(1)', '(0)', '(1)', '(0)']);
+    expect([...harness.routeNativeElement!.querySelectorAll('.filters span')].map(node => node.textContent)).toEqual([]);
 
     harness.routeNativeElement!.querySelector<HTMLButtonElement>('.service-notices button')!.click();
     expectShared('guide').flush([]);
@@ -126,11 +136,13 @@ describe('Traveler Bookings', () => {
     for (const cat of sharedCategories) {
       expectShared(cat).flush(cat === 'bike' ? [rentalRow] : []);
     }
+    flushListings();
     harness.detectChanges();
     const href = harness.routeNativeElement!.querySelector('.booking-actions a')!.getAttribute('href')!;
     expect(href).toBe('/my-bookings/rental/4?status=completed&q=RB-4');
     await harness.navigateByUrl(href);
     http.expectOne(base + '/bookings/4').flush(rentalRow);
+    flushListings();
     harness.detectChanges();
     expect(body()).toContain('Booking Details');
     expect(body()).toContain('demo succeeded');
@@ -156,6 +168,7 @@ describe('Traveler Bookings', () => {
     await harness.navigateByUrl('/my-bookings');
     expectShared('homestay').flush([homestayRow]);
     const pending = sharedCategories.slice(1).map(expectShared);
+    pending.push(http.expectOne(base + '/listings/15'));
     harness.detectChanges();
     expect(body()).toContain('HS-4');
 
@@ -191,6 +204,7 @@ describe('Traveler Bookings', () => {
     identity.set(user(1));
     await harness.navigateByUrl('/my-bookings/homestay/4');
     http.expectOne(base + '/bookings/4').flush(homestayRow);
+    flushListings();
     harness.detectChanges();
 
     const cancelBtn = harness.routeNativeElement!.querySelector('.btn-danger-outline') as HTMLButtonElement;
@@ -207,6 +221,30 @@ describe('Traveler Bookings', () => {
     harness.detectChanges();
     expect(body()).toContain('Booking cancelled successfully.');
     expect(body()).toContain('cancelled');
+    http.verify();
+  });
+
+
+  it('shows an artisan appointment as free and uses its public listing', async () => {
+    identity.set(user(1));
+    await harness.navigateByUrl('/my-bookings?category=artisan');
+    const appointment = {
+      ...homestayRow, id: 31, listing_id: 52, booking_reference: 'ART-31', total_amount: 0,
+    };
+    for (const category of sharedCategories) {
+      expectShared(category).flush(category === 'artisan' ? [appointment] : []);
+    }
+    http.expectOne(base + '/listings/52').flush({
+      id: 52, title: 'Local weaving workshop', locality: 'Maruthamunai',
+      media: [{ image_url: '/images/workshop.webp' }],
+    });
+    harness.detectChanges();
+    expect(body()).toContain('Local weaving workshop');
+    expect(body()).toContain('Maruthamunai');
+    expect(body()).toContain('Free appointment');
+    expect(body()).not.toContain('unpaid');
+    expect(harness.routeNativeElement!.querySelector('.booking-thumb img')?.getAttribute('src'))
+      .toBe('/images/workshop.webp');
     http.verify();
   });
 

@@ -876,4 +876,58 @@ export class ProviderService {
       // Ignore
     }
   }
+
+  // ==========================================
+  // ARTISAN VISIT SETTINGS, SLOTS & SUBSCRIPTION
+  // ==========================================
+
+  getArtisanVisitSettings(listingId: number): Observable<any> {
+    return this.http.get(`${this.baseUrl}/provider/listings/${listingId}/visit-settings`, {
+      headers: this.getAuthHeaders(),
+    });
+  }
+
+  updateArtisanVisitSettings(listingId: number, payload: any): Observable<any> {
+    return this.http.put(`${this.baseUrl}/provider/listings/${listingId}/visit-settings`, payload, {
+      headers: this.getAuthHeaders(),
+    });
+  }
+
+  getArtisanSlots(listingId: number): Observable<any[]> {
+    return this.http.get<any[]>(`${this.baseUrl}/provider/listings/${listingId}/slots`, {
+      headers: this.getAuthHeaders(),
+    });
+  }
+
+  createArtisanSlot(listingId: number, payload: any): Observable<any> {
+    return this.http.post(`${this.baseUrl}/provider/listings/${listingId}/slots`, payload, {
+      headers: this.getAuthHeaders(),
+    });
+  }
+
+  updateArtisanSlot(listingId: number, slotId: number, payload: any): Observable<any> {
+    return this.http.patch(`${this.baseUrl}/provider/listings/${listingId}/slots/${slotId}`, payload, {
+      headers: this.getAuthHeaders(),
+    });
+  }
+
+  deleteArtisanSlot(listingId: number, slotId: number): Observable<void> {
+    return this.http.delete<void>(`${this.baseUrl}/provider/listings/${listingId}/slots/${slotId}`, {
+      headers: this.getAuthHeaders(),
+    });
+  }
+
+  getArtisanSubscription(listingId: number): Observable<any> {
+    return this.http.get(`${this.baseUrl}/provider/listings/${listingId}/subscription`, {
+      headers: this.getAuthHeaders(),
+    });
+  }
+
+  payArtisanSubscription(listingId: number, confirmPayment: boolean, requestKey: string): Observable<any> {
+    return this.http.post(
+      `${this.baseUrl}/provider/listings/${listingId}/subscription/pay`,
+      { confirm_payment: confirmPayment, request_key: requestKey },
+      { headers: this.getAuthHeaders() },
+    );
+  }
 }

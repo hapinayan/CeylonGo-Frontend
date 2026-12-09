@@ -1,0 +1,26 @@
+input.account-toggle[type='checkbox'] {
+  appearance: none;
+  position: relative;
+  width: 2.5rem;
+  height: 1.4rem;
+  flex: 0 0 auto;
+  margin: 0;
+  border: 1px solid #64748b;
+  border-radius: 999px;
+  background: #e2e8f0;
+  cursor: pointer;
+}
+input.account-toggle::before {
+  position: absolute;
+  top: .12rem;
+  left: .12rem;
+  width: 1rem;
+  height: 1rem;
+  border-radius: 50%;
+  background: #475569;
+  content: '';
+}
+input.account-toggle:checked { background: #0066ff; border-color: #0066ff; }
+input.account-toggle:checked::before { left: 1.2rem; background: #fff; }
+input.account-toggle:focus-visible { outline: 2px solid #082b5c; outline-offset: 3px; }
+input.account-toggle:disabled { opacity: .55; cursor: wait; }

@@ -538,3 +538,17 @@
     padding-bottom: 0.25rem;
   }
 }
+
+.bookings-toolbar-card { padding: .8rem 1rem; }
+.service-notices:empty { display: none; }
+.booking-card, .detail-card { box-shadow: 0 2px 6px #082b5c0a; }
+.booking-card { min-width: 0; }
+.booking-info, .booking-actions, .detail-title-group { min-width: 0; overflow-wrap: anywhere; }
+.booking-actions { align-self: center; }
+.detail-panels-grid, .controls-row > * { min-width: 0; }
+@container traveler-account (max-width: 560px) {
+  .booking-card { grid-template-columns: minmax(0, 1fr); }
+  .booking-thumb { width: 100%; height: auto; aspect-ratio: 2.35; }
+  .booking-actions { flex-wrap: wrap; justify-content: flex-start; }
+  .detail-panels-grid { grid-template-columns: minmax(0, 1fr); }
+}

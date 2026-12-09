@@ -95,6 +95,10 @@ describe('Adventure Activities Details & API Integration', () => {
     http.expectOne(`${base}/activities/41`).flush(sampleActivity);
     http.expectOne((r) => r.url === `${base}/activities/41/availability`).flush([]);
     harness.detectChanges();
+    http.expectOne((r) => r.url === `${base}/listings/41/reviews`).flush({
+      items: [], total: 0, page: 1, limit: 5,
+      rating_summary: { average_rating: null, total_reviews: 0, breakdown: { '1': 0, '2': 0, '3': 0, '4': 0, '5': 0 } },
+    });
     http
       .match((r) => r.url.startsWith(`${base}/weather/`))
       .forEach((r) => r.flush({}, { status: 503, statusText: 'Unavailable' }));
@@ -108,7 +112,7 @@ describe('Adventure Activities Details & API Integration', () => {
     expect(text).toContain('Ridge viewpoint');
     expect(text).toContain('Stay on the marked trail');
     expect(text).toContain('Ella Trails');
-    expect(text).toContain('not available in this Academic MVP release');
+    expect(text).toContain('Traveler Reviews');
     expect(harness.routeNativeElement?.querySelector('img[src*="/api/v1/listings/41/photos/12"]')).not.toBeNull();
 
     // Activity with incomplete metadata (activity: null)
@@ -116,6 +120,10 @@ describe('Adventure Activities Details & API Integration', () => {
     http.expectOne(`${base}/activities/42`).flush({ ...sampleActivity, id: 42, activity: null, photos: [] });
     http.expectOne((r) => r.url === `${base}/activities/42/availability`).flush([]);
     harness.detectChanges();
+    http.expectOne((r) => r.url === `${base}/listings/42/reviews`).flush({
+      items: [], total: 0, page: 1, limit: 5,
+      rating_summary: { average_rating: null, total_reviews: 0, breakdown: { '1': 0, '2': 0, '3': 0, '4': 0, '5': 0 } },
+    });
     http
       .match((r) => r.url.startsWith(`${base}/weather/`))
       .forEach((r) => r.flush({}, { status: 503, statusText: 'Unavailable' }));

@@ -2,6 +2,7 @@ import { CommonModule } from '@angular/common';
 import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
+import { ExperienceIcon } from '../../experiences/components/icon';
 import { catchError, finalize, forkJoin, of } from 'rxjs';
 import {
   ProviderAccountService, ProviderDashboardData, providerError,
@@ -14,9 +15,9 @@ import { ProviderPreviewService } from '../../provider/provider-preview.service'
 
 @Component({
   selector: 'app-provider-dashboard',
-  imports: [CommonModule, RouterLink],
+  imports: [CommonModule, RouterLink, ExperienceIcon],
   templateUrl: './provider-dashboard.html',
-  styleUrl: '../../provider/account/provider-account.scss',
+  styleUrls: ['../../provider/account/provider-account.scss', './provider-dashboard.scss'],
 })
 export class ProviderDashboard implements OnInit {
   readonly account = inject(ProviderAccountService);
@@ -37,11 +38,11 @@ export class ProviderDashboard implements OnInit {
   readonly contacts = signal<Record<number, TravelerContact>>({});
   readonly formatLkr = formatLkr;
   readonly serviceMetrics = [
-    ['total_services', 'Total services'], ['published_services', 'Published'],
+    ['published_services', 'Published'],
     ['pending_verification_services', 'Pending verification'], ['rejected_services', 'Rejected'],
   ] as const;
   readonly bookingMetrics = [
-    ['total_bookings', 'Total bookings'], ['pending_bookings', 'Pending'],
+    ['pending_bookings', 'Pending'],
     ['confirmed_bookings', 'Confirmed'], ['completed_bookings', 'Completed'],
     ['cancelled_bookings', 'Cancelled'],
   ] as const;

@@ -34,6 +34,7 @@ export class WalletTransactionsTableComponent {
     { value: '', label: 'All Transactions' },
     { value: 'top_up', label: 'Wallet Top-Ups' },
     { value: 'commission_deduction', label: 'Commission Deductions' },
+    { value: 'artisan_listing_fee', label: 'Artisan Listing Fees' },
     { value: 'commission_refund', label: 'Commission Refunds' },
     { value: 'free_booking', label: 'Commission-Free Bookings' },
   ];
@@ -76,6 +77,8 @@ export class WalletTransactionsTableComponent {
         return tx.simulate_outcome === 'failure' ? 'Top-Up Failed (Demo)' : 'Wallet Top-Up';
       case 'commission_deduction':
         return 'Commission Deducted';
+      case 'artisan_listing_fee':
+        return 'Artisan Listing Fee';
       case 'commission_refund':
         return 'Commission Refunded';
       case 'free_booking':
@@ -89,7 +92,7 @@ export class WalletTransactionsTableComponent {
     if (tx.transaction_type === 'top_up') {
       return tx.simulate_outcome === 'failure' ? 'badge-failed' : 'badge-credit';
     }
-    if (tx.transaction_type === 'commission_deduction') {
+    if (tx.transaction_type === 'commission_deduction' || tx.transaction_type === 'artisan_listing_fee') {
       return 'badge-debit';
     }
     if (tx.transaction_type === 'commission_refund') {
@@ -106,10 +109,13 @@ export class WalletTransactionsTableComponent {
     if (tx.transaction_type === 'commission_refund') {
       return `+ ${formatted}`;
     }
-    if (tx.transaction_type === 'commission_deduction') {
+    if (tx.transaction_type === 'commission_deduction' || tx.transaction_type === 'artisan_listing_fee') {
       return `- ${formatted}`;
     }
-    return 'LKR 0.00 (Free)';
+    if (toAmountNumber(tx.amount) === 0) {
+      return 'LKR 0.00 (Free)';
+    }
+    return formatted;
   }
 
   amountClass(tx: WalletTransactionItem): string {
@@ -119,7 +125,7 @@ export class WalletTransactionsTableComponent {
     if (tx.transaction_type === 'commission_refund') {
       return 'amount-refund';
     }
-    if (tx.transaction_type === 'commission_deduction') {
+    if (tx.transaction_type === 'commission_deduction' || tx.transaction_type === 'artisan_listing_fee') {
       return 'amount-debit';
     }
     return 'amount-free';

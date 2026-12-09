@@ -43,6 +43,7 @@ const tabs: { key: BookingFilter; name: string }[] = [
   { key: 'pending', name: 'Pending' },
   { key: 'completed', name: 'Completed' },
   { key: 'cancelled', name: 'Cancelled' },
+  { key: 'rejected', name: 'Rejected' },
 ];
 
 type ServiceState =
@@ -123,6 +124,7 @@ export class TravelerBookings {
     activity: 'mountain',
     eco: 'leaf',
     guide: 'group',
+    artisan: 'sparkles',
     rental: 'bicycle',
   };
   readonly key = bookingKey;
@@ -214,6 +216,16 @@ export class TravelerBookings {
     });
   });
 
+  readonly countsAvailable = computed(() => {
+    const current = this.screen();
+    return current.kind === 'list' &&
+      current.sections.every((section) => section.kind === 'ready' && !section.limited && !section.partial);
+  });
+
+  isFreeAppointment(row: TravelerBooking): boolean {
+    return (row.service === 'artisan' || row.rawCategory === 'artisan') && Number(row.amount) === 0;
+  }
+
   readonly counts = computed(() => {
     const now = Date.now();
     const counts: Record<BookingFilter, number> = {
@@ -222,12 +234,14 @@ export class TravelerBookings {
       pending: 0,
       completed: 0,
       cancelled: 0,
+      rejected: 0,
     };
     for (const row of this.rows()) {
       if (matchesBookingFilter(row, 'upcoming', now)) counts.upcoming++;
       if (matchesBookingFilter(row, 'pending', now)) counts.pending++;
       if (matchesBookingFilter(row, 'completed', now)) counts.completed++;
       if (matchesBookingFilter(row, 'cancelled', now)) counts.cancelled++;
+      if (matchesBookingFilter(row, 'rejected', now)) counts.rejected++;
       void bookingGroup(row, now);
     }
     return counts;

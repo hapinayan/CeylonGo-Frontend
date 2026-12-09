@@ -107,12 +107,12 @@ describe('CommunityFeedComponent', () => {
     fixture.detectChanges();
   });
 
-  it('loads community feed on init and displays real total post count', () => {
+  it('loads the community feed and uses API pagination', () => {
     expect(communityServiceSpy.getPosts).toHaveBeenCalledWith(
       { page: 1, page_size: 10, search: null, author_type: null },
       'traveler',
     );
-    expect(fixture.nativeElement.textContent).toContain('21 Posts');
+    expect(fixture.nativeElement.textContent).toContain('Page 1 of 3');
     expect(fixture.nativeElement.textContent).toContain('Nine Arch Bridge morning train');
   });
 
@@ -131,7 +131,7 @@ describe('CommunityFeedComponent', () => {
     );
   });
 
-  it('shows retry error state on failure and prompts login modal for guest Create Post', () => {
+  it('shows the retry state and opens login from the guest Create Post action', () => {
     communityServiceSpy.getPosts.mockReturnValueOnce(throwError(() => new Error('Offline')));
     component.loadPosts(1);
     fixture.detectChanges();
@@ -139,7 +139,10 @@ describe('CommunityFeedComponent', () => {
     expect(fixture.nativeElement.textContent).toContain('Try Again');
 
     authState.set(false);
-    component.openCreatePostModal();
+    fixture.detectChanges();
+    const communityAction: HTMLButtonElement = fixture.nativeElement.querySelector('.create-post-cta');
+    expect(communityAction.textContent?.trim()).toBe('Create Post');
+    communityAction.click();
     expect(authModalSpy.open).toHaveBeenCalledWith(
       'login',
       undefined,

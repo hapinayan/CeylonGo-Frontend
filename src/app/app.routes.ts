@@ -417,6 +417,11 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'services',
+        redirectTo: 'listings',
+        pathMatch: 'full',
+      },
+      {
         path: 'services/new',
         loadComponent: () =>
           import('./provider/services-catalog/services-catalog').then(
