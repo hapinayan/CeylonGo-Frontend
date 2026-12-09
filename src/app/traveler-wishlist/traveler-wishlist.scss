@@ -336,3 +336,22 @@
     padding-bottom: 0.25rem;
   }
 }
+
+.wishlist-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.wishlist-card { min-width: 0; box-shadow: 0 2px 6px #082b5c0a; }
+.card-body { min-width: 0; overflow-wrap: anywhere; }
+.card-title-link { color: #082b5c; text-decoration: none; }
+.card-title-link:hover { color: #0066ff; text-decoration: underline; }
+.heart-remove-btn { width: 2.55rem; height: 2.55rem; justify-content: center; padding: 0; }
+.heart-remove-btn span { display: none; }
+.card-footer { flex-wrap: wrap; }
+@container traveler-account (max-width: 770px) {
+  .wishlist-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@container traveler-account (max-width: 460px) {
+  .wishlist-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wishlist-card { transition: none; }
+  .wishlist-card:hover { transform: none; }
+}

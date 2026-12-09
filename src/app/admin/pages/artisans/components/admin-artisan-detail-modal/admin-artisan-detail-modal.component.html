@@ -82,6 +82,50 @@
             </div>
           </div>
         </section>
+
+        <section class="section" *ngIf="listing.artisan_subscription as sub">
+          <div class="info-card" style="background:#f8fbff;border:1px solid #bfdbfe;border-radius:10px;padding:1rem;">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem;margin-bottom:0.75rem;">
+              <h4 style="margin:0;color:#082b5c;">Visit Mode &amp; Paid Listing Subscription</h4>
+              <div style="display:flex;gap:0.4rem;flex-wrap:wrap;">
+                <span style="padding:0.2rem 0.6rem;border-radius:999px;font-size:0.75rem;font-weight:700;background:#e0f2fe;color:#0369a1;">
+                  {{ sub.visit_mode === 'appointment' ? 'Appointment Based' : sub.visit_mode === 'both' ? 'Appointment & Walk-in' : 'Walk-in Available' }}
+                </span>
+                <span
+                  style="padding:0.2rem 0.6rem;border-radius:999px;font-size:0.75rem;font-weight:700;"
+                  [style.background]="sub.subscription_status === 'active' ? '#dcfce7' : sub.payment_required ? '#fee2e2' : '#f1f5f9'"
+                  [style.color]="sub.subscription_status === 'active' ? '#166534' : sub.payment_required ? '#b91c1c' : '#334155'"
+                >
+                  {{ sub.subscription_status === 'active' ? 'Active Subscription' : sub.payment_required ? 'Payment Required' : (sub.subscription_status | titlecase) }}
+                </span>
+              </div>
+            </div>
+            <div class="key-value">
+              <span class="label">Total Appointments:</span>
+              <span class="value">{{ sub.appointment_count }}</span>
+            </div>
+            <div class="key-value">
+              <span class="label">Free Trial Progress:</span>
+              <span class="value">{{ sub.free_trial_status | titlecase }} ({{ sub.trial_appointments_completed }}/3 completed)</span>
+            </div>
+            <div class="key-value" *ngIf="sub.trial_expires_at">
+              <span class="label">Trial Expires:</span>
+              <span class="value">{{ sub.trial_expires_at | date:'mediumDate' }}</span>
+            </div>
+            <div class="key-value" *ngIf="sub.subscription_expires_at">
+              <span class="label">Subscription Expiry:</span>
+              <span class="value">{{ sub.subscription_expires_at | date:'mediumDate' }}</span>
+            </div>
+            <div class="key-value" *ngIf="sub.listing_fee_transactions?.length">
+              <span class="label">Listing Fee Transactions:</span>
+              <span class="value">
+                <div *ngFor="let tx of sub.listing_fee_transactions" style="font-size:0.84rem;padding:0.2rem 0;">
+                  <strong>LKR {{ tx.amount | number:'1.2-2' }}</strong> &middot; {{ tx.description }} &middot; {{ tx.created_at | date:'short' }}
+                </div>
+              </span>
+            </div>
+          </div>
+        </section>
       </div>
 
       <!-- Tab 2: Showcase Items -->

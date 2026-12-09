@@ -5,7 +5,6 @@ import { Router, RouterLink } from '@angular/router';
 
 import { AuthModalService } from '../../../../core/services/auth-modal.service';
 import { AuthService } from '../../../../core/services/auth.service';
-import { CommunityExploreSidebarComponent } from '../../components/community-explore-sidebar/community-explore-sidebar.component';
 import { CommunityPostCardComponent } from '../../components/community-post-card/community-post-card.component';
 import { ConfirmDeleteModalComponent } from '../../components/confirm-delete-modal/confirm-delete-modal.component';
 import { CreatePostModalComponent } from '../../components/create-post-modal/create-post-modal.component';
@@ -26,7 +25,6 @@ export type CommunityFeedFilter = 'all' | 'traveler' | 'provider';
     CommonModule,
     FormsModule,
     RouterLink,
-    CommunityExploreSidebarComponent,
     CommunityPostCardComponent,
     CreatePostModalComponent,
     ReportContentModalComponent,

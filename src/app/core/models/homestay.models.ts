@@ -69,7 +69,7 @@ export interface HomestaySummary {
   max_guests: number;
   bedrooms: number;
   beds: number;
-  bathrooms: number;
+  bathrooms: number | null;
   rating: number;
   review_count: number;
   is_verified: boolean;

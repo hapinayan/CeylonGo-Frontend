@@ -13,7 +13,9 @@
             <h3>Post Unavailable</h3>
             <p>{{ postError() }}</p>
             <div class="error-actions">
-              <button type="button" class="btn-primary-inline" (click)="loadPostAndComments()">Retry</button>
+              <button type="button" class="btn-primary-inline" (click)="loadPostAndComments()">
+                Retry
+              </button>
               <a routerLink="/community" class="page-btn">Return to Feed</a>
             </div>
           </div>
@@ -24,6 +26,8 @@
             [currentUserId]="currentUser()?.id ?? null"
             [isAuthenticated]="isAuthenticated()"
             [inlineCommentsOnly]="true"
+            [expanded]="true"
+            [showCommentsAction]="true"
             (postChanged)="post.set($event)"
             (editRequested)="isEditPostOpen.set(true)"
             (deleteRequested)="requestDeletePost($event)"
@@ -57,7 +61,13 @@
               <div class="composer-foot">
                 <span class="char-hint">{{ newCommentBody.length }} / 1500</span>
                 <button type="submit" class="btn-primary-inline" [disabled]="isSubmittingComment()">
-                  {{ isSubmittingComment() ? 'Posting...' : isAuthenticated() ? 'Post Comment' : 'Sign In to Comment' }}
+                  {{
+                    isSubmittingComment()
+                      ? 'Posting...'
+                      : isAuthenticated()
+                        ? 'Post Comment'
+                        : 'Sign In to Comment'
+                  }}
                 </button>
               </div>
               @if (commentFormError()) {
@@ -70,7 +80,9 @@
             } @else if (commentsError()) {
               <div class="comments-error" role="alert">
                 <span>{{ commentsError() }}</span>
-                <button type="button" class="page-btn" (click)="loadComments(commentsPage())">Retry</button>
+                <button type="button" class="page-btn" (click)="loadComments(commentsPage())">
+                  Retry
+                </button>
               </div>
             } @else if (comments().length === 0) {
               <p class="empty-comments">No comments yet. Start the discussion above.</p>
@@ -80,8 +92,13 @@
                   <li class="comment-item">
                     <div class="comment-top">
                       <div>
-                        <strong>{{ comment.author.provider_business_name || comment.author_name }}</strong>
-                        <span class="comment-badge" [class.provider]="comment.author_type === 'provider'">
+                        <strong>{{
+                          comment.author.provider_business_name || comment.author_name
+                        }}</strong>
+                        <span
+                          class="comment-badge"
+                          [class.provider]="comment.author_type === 'provider'"
+                        >
                           {{ commentAuthorLabel(comment) }}
                         </span>
                         <span class="comment-time">
@@ -95,7 +112,13 @@
                       <div class="comment-actions">
                         @if (isCommentOwner(comment)) {
                           <button type="button" (click)="startEditComment(comment)">Edit</button>
-                          <button type="button" class="danger" (click)="requestDeleteComment(comment)">Delete</button>
+                          <button
+                            type="button"
+                            class="danger"
+                            (click)="requestDeleteComment(comment)"
+                          >
+                            Delete
+                          </button>
                         } @else {
                           <button type="button" (click)="reportComment(comment)">Report</button>
                         }
@@ -104,9 +127,15 @@
 
                     @if (editingCommentId() === comment.id) {
                       <div class="edit-comment-box">
-                        <textarea rows="2" maxlength="1500" [(ngModel)]="editingCommentBody"></textarea>
+                        <textarea
+                          rows="2"
+                          maxlength="1500"
+                          [(ngModel)]="editingCommentBody"
+                        ></textarea>
                         <div class="edit-actions">
-                          <button type="button" class="page-btn" (click)="cancelEditComment()">Cancel</button>
+                          <button type="button" class="page-btn" (click)="cancelEditComment()">
+                            Cancel
+                          </button>
                           <button
                             type="button"
                             class="btn-primary-inline"
@@ -149,10 +178,6 @@
           </section>
         }
       </div>
-
-      <aside class="details-side">
-        <app-community-explore-sidebar />
-      </aside>
     </div>
   </main>
 

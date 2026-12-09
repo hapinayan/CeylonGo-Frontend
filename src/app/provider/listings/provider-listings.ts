@@ -205,6 +205,10 @@ export class ProviderListings implements OnInit, OnDestroy {
     return firstMedia?.image_url || null;
   }
 
+  isFreeArtisanListing(review: ReviewListing): boolean {
+    return review.listing.category === 'artisan' && Number(review.listing.price) === 0;
+  }
+
   canEdit(review: ReviewListing): boolean {
     return review.verification_status !== 'suspended';
   }

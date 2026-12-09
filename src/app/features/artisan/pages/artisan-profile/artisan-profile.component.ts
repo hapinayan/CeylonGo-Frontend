@@ -11,15 +11,18 @@ import {
   signal,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import * as L from 'leaflet';
 
 import {
+  ArtisanAppointmentResponse,
   ArtisanBusinessHours,
   ArtisanListingResponse,
   ArtisanListingSummary,
   ArtisanReviewPaginationResponse,
   ArtisanReviewSummaryResponse,
+  ArtisanSlot,
   ShowcaseItemSummary,
 } from '../../models/artisan.models';
 import { ArtisanService } from '../../services/artisan.service';
@@ -40,6 +43,7 @@ import { LkrCurrencyPipe } from '../../../../shared/pipes/lkr-currency.pipe';
   imports: [
     Recommendations,
     CommonModule,
+    FormsModule,
     RouterLink,
     VerifiedBadgeComponent,
     ArtisanCardComponent,
@@ -77,6 +81,65 @@ export class ArtisanProfileComponent implements OnInit, AfterViewInit, OnDestroy
   readonly reviews = signal<ArtisanReviewPaginationResponse | null>(null);
   readonly reviewSummary = signal<ArtisanReviewSummaryResponse | null>(null);
   readonly relatedArtisans = signal<ArtisanListingSummary[]>([]);
+
+  // Visit mode & Appointment booking state
+  readonly availableSlots = signal<ArtisanSlot[]>([]);
+  readonly selectedDate = signal<string>('');
+  readonly selectedSlotId = signal<number | null>(null);
+  readonly visitorCount = signal<number>(1);
+  readonly isBookingAppointment = signal<boolean>(false);
+  readonly bookingError = signal<string | null>(null);
+  readonly appointmentConfirmation = signal<ArtisanAppointmentResponse | null>(null);
+
+  readonly visitMode = computed(() => this.listing()?.visit_mode ?? 'walk_in');
+  readonly supportsAppointments = computed(() => this.visitMode() === 'appointment' || this.visitMode() === 'both');
+  readonly supportsWalkIn = computed(() => this.visitMode() === 'walk_in' || this.visitMode() === 'both');
+  readonly visitModeLabel = computed(() => {
+    const mode = this.visitMode();
+    if (mode === 'appointment') return 'Appointment Based';
+    if (mode === 'both') return 'Appointment & Walk-in';
+    return 'Walk-in Available';
+  });
+
+  readonly formattedOpeningHours = computed(() => {
+    const l = this.listing();
+    if (!l) return 'Opening Hours Not Provided';
+    if (l.opening_days?.length && l.opening_time && l.closing_time) {
+      return `${l.opening_days.join(', ')} · ${l.opening_time} - ${l.closing_time}`;
+    }
+    if (l.opening_time && l.closing_time) {
+      return `${l.opening_time} - ${l.closing_time}`;
+    }
+    if (l.opening_hours && l.opening_hours.trim()) {
+      return l.opening_hours.trim();
+    }
+    return 'Opening Hours Not Provided';
+  });
+
+  readonly availableDates = computed(() => {
+    const dates = new Set<string>();
+    for (const slot of this.availableSlots()) {
+      if (slot.slot_date) dates.add(slot.slot_date);
+    }
+    return Array.from(dates).sort();
+  });
+
+  readonly slotsForSelectedDate = computed(() => {
+    const d = this.selectedDate();
+    if (!d) return [];
+    return this.availableSlots().filter((s) => s.slot_date === d && s.remaining_visitors > 0);
+  });
+
+  readonly selectedSlot = computed(() => {
+    const id = this.selectedSlotId();
+    if (!id) return null;
+    return this.availableSlots().find((s) => s.id === id) ?? null;
+  });
+
+  readonly maxBookableVisitors = computed(() => {
+    const slot = this.selectedSlot();
+    return slot ? Math.max(1, slot.remaining_visitors) : 10;
+  });
 
   readonly socialEntries = computed(() => {
     const links = this.listing()?.social_links;
@@ -192,6 +255,12 @@ export class ArtisanProfileComponent implements OnInit, AfterViewInit, OnDestroy
     this.products.set([]);
     this.reviews.set(null);
     this.reviewSummary.set(null);
+    this.availableSlots.set([]);
+    this.selectedDate.set('');
+    this.selectedSlotId.set(null);
+    this.visitorCount.set(1);
+    this.bookingError.set(null);
+    this.appointmentConfirmation.set(null);
     this.isLoading.set(true);
     this.hasError.set(false);
 
@@ -221,6 +290,9 @@ export class ArtisanProfileComponent implements OnInit, AfterViewInit, OnDestroy
             .subscribe((res) => {
               this.products.set(res?.items ?? []);
             });
+          if (data.visit_mode === 'appointment' || data.visit_mode === 'both') {
+            this.loadAvailableSlots(id);
+          }
           if (this.hasValidCoordinates()) {
             setTimeout(() => this.initMap(), 50);
           }
@@ -357,6 +429,79 @@ export class ArtisanProfileComponent implements OnInit, AfterViewInit, OnDestroy
       return `${cleanCity}, ${cleanDistrict}`;
     }
     return cleanCity || cleanDistrict || 'Sri Lanka';
+  }
+
+  loadAvailableSlots(id: number): void {
+    this.artisanService.getAvailableSlots(id).subscribe({
+      next: (slots) => {
+        this.availableSlots.set(slots);
+        if (slots.length > 0) {
+          const firstDate = slots[0].slot_date;
+          this.selectedDate.set(firstDate);
+          const firstSlot = slots.find((s) => s.slot_date === firstDate);
+          this.selectedSlotId.set(firstSlot?.id ?? null);
+        } else {
+          this.selectedDate.set('');
+          this.selectedSlotId.set(null);
+        }
+      },
+      error: () => this.availableSlots.set([]),
+    });
+  }
+
+  onDateChange(newDate: string): void {
+    this.selectedDate.set(newDate);
+    const matching = this.availableSlots().filter((s) => s.slot_date === newDate && s.remaining_visitors > 0);
+    this.selectedSlotId.set(matching[0]?.id ?? null);
+    this.bookingError.set(null);
+  }
+
+  onSlotSelect(slotId: number): void {
+    this.selectedSlotId.set(slotId);
+    const maxV = this.maxBookableVisitors();
+    if (this.visitorCount() > maxV) {
+      this.visitorCount.set(maxV);
+    }
+    this.bookingError.set(null);
+  }
+
+  bookVisit(): void {
+    const id = this.listingId();
+    const slotId = this.selectedSlotId();
+    if (!id) return;
+
+    if (!this.authService.isAuthenticated()) {
+      this.authModalService.open('login', undefined, { type: 'booking' });
+      return;
+    }
+
+    if (!slotId) {
+      this.bookingError.set('Please select an available date and time slot.');
+      return;
+    }
+
+    const visitors = Math.max(1, Number(this.visitorCount()) || 1);
+    if (visitors > this.maxBookableVisitors()) {
+      this.bookingError.set(`Maximum ${this.maxBookableVisitors()} visitors available for this slot.`);
+      return;
+    }
+
+    this.isBookingAppointment.set(true);
+    this.bookingError.set(null);
+
+    this.artisanService.bookAppointment(id, { slot_id: slotId, visitor_count: visitors }).subscribe({
+      next: (res) => {
+        this.isBookingAppointment.set(false);
+        this.appointmentConfirmation.set(res);
+        this.showToast('Free appointment request submitted!');
+        this.loadAvailableSlots(id);
+      },
+      error: (err) => {
+        this.isBookingAppointment.set(false);
+        const msg = err?.error?.detail || err?.message || 'Could not book appointment. Please try again.';
+        this.bookingError.set(typeof msg === 'string' ? msg : 'Could not book appointment.');
+      },
+    });
   }
 
   private showToast(msg: string): void {

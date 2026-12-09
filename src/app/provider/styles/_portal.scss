@@ -1,0 +1,36 @@
+﻿@mixin page($shell, $header) {
+  #{$shell} { width: 100%; max-width: none; min-width: 0; gap: 1rem; }
+  #{$header} {
+    min-width: 0;
+    padding: 1rem 1.2rem;
+    gap: .8rem;
+    border-radius: 12px;
+    box-shadow: none;
+    :is(h1, .page-title, .catalog-title, .wizard-title) {
+      color: var(--portal-navy, #082b5c);
+      font-size: clamp(1.625rem, 2.25vw, 1.875rem);
+      letter-spacing: -.025em;
+      line-height: 1.18;
+      overflow-wrap: anywhere;
+    }
+    :is(.page-subtitle, .catalog-subtitle, .wizard-sub) {
+      color: var(--portal-muted, #64748b);
+      font-size: .875rem;
+      line-height: 1.45;
+    }
+  }
+  :is(.form-input, .search-input, .category-select, .listing-select) { min-width: 0; max-width: 100%; }
+  :is(.btn-primary, .btn-outline, .btn-submit, .btn-save-draft) { min-height: 38px; border-radius: 8px; }
+  :is(.table-wrap, .table-responsive) { max-width: 100%; overflow-x: auto; }
+  @media (max-width: 600px) {
+    #{$header} { padding: .85rem; }
+  }
+}
+
+@mixin card {
+  min-width: 0;
+  border: 1px solid var(--portal-border, #e2e8f0);
+  border-radius: 12px;
+  background: var(--portal-card, #fff);
+  box-shadow: 0 1px 3px #082b5c07;
+}

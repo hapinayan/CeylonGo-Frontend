@@ -5,11 +5,11 @@
   contentLabel="Traveler wishlist"
 >
   <app-account-page-header
-    title="My Wishlist"
-    description="Keep your favourite stays and experiences in one place."
+    title="Wishlist"
+    description="Your saved stays, experiences and activities."
     headingId="wishlist-heading"
   >
-    @if (owner()) {
+    @if (owner() && !loading() && sections().every(isReadySection)) {
       <span class="saved-count-pill" aria-live="polite">
         {{ count() }} saved {{ count() === 1 ? 'item' : 'items' }}
       </span>
@@ -22,11 +22,12 @@
     </div>
   } @else {
     <div class="wishlist-controls-card">
-      <div class="category-pills" role="tablist" aria-label="Filter wishlist by category">
+      <div class="category-pills" role="group" aria-label="Filter wishlist by category">
         <button
           type="button"
           class="cat-pill"
           [class.active]="category() === 'all'"
+          [attr.aria-pressed]="category() === 'all'"
           (click)="updateQuery('category', 'all')"
         >
           All
@@ -36,6 +37,7 @@
             type="button"
             class="cat-pill"
             [class.active]="category() === kind"
+            [attr.aria-pressed]="category() === kind"
             (click)="updateQuery('category', kind)"
           >
             {{ labels[kind] }}
@@ -117,13 +119,17 @@
             </div>
 
             <div class="card-body">
-              <h2>{{ item.title }}</h2>
+              <h2>
+                @if (item.detail; as target) {
+                  <a class="card-title-link" [routerLink]="target" (click)="remember()">{{ item.title }}</a>
+                } @else { {{ item.title }} }
+              </h2>
               <p class="loc-row">
                 <app-experience-icon name="pin" />
                 <span>{{ item.location || 'Location unavailable' }}</span>
               </p>
 
-              @if (item.rating != null) {
+              @if (item.rating != null && item.rating > 0) {
                 <p class="rating-row">
                   <app-experience-icon name="star" />
                   <span>{{ item.rating | number: '1.1-1' }}</span>
@@ -131,11 +137,22 @@
                     <small>({{ item.reviews }} reviews)</small>
                   }
                 </p>
+              } @else {
+                <p class="rating-row">Unrated</p>
               }
 
               <div class="card-footer">
                 <div class="price-col">
-                  @if (item.price != null && item.currency) {
+                  @if (item.kind === 'artisan') {
+                    <span class="muted-price">
+                      @switch (item.visitMode) {
+                        @case ('appointment') { Free appointment }
+                        @case ('walk_in') { Walk-in visits }
+                        @case ('both') { Walk in or book a free appointment }
+                        @default { Visit details on listing }
+                      }
+                    </span>
+                  } @else if (item.price != null && item.currency) {
                     <strong>{{ item.currency }} {{ item.price | number: '1.0-2' }}</strong>
                     @if (item.unit) {
                       <span>/{{ item.unit }}</span>

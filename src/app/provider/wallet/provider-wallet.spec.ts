@@ -152,4 +152,71 @@ describe('ProviderWallet Component', () => {
     expect(component.summaryError()).toContain('approved provider');
     expect(component.summary()).toBeNull();
   });
+
+  it('formats artisan_listing_fee debits, top_up credits, and genuine free bookings correctly', () => {
+    walletServiceMock.getTransactions.mockReturnValueOnce(
+      of({
+        page: 1,
+        page_size: 15,
+        total: 3,
+        items: [
+          {
+            id: 93,
+            booking_id: null,
+            deduction_id: null,
+            transaction_type: 'artisan_listing_fee',
+            amount: '500.00',
+            balance_before: '5000.00',
+            balance_after: '4500.00',
+            commission_rate: null,
+            booking_amount: null,
+            request_key: null,
+            simulate_outcome: null,
+            description: 'Artisan listing subscription (30 days)',
+            created_at: '2026-12-09T16:31:25Z',
+          },
+          {
+            id: 92,
+            booking_id: null,
+            deduction_id: null,
+            transaction_type: 'top_up',
+            amount: '5000.00',
+            balance_before: '0.00',
+            balance_after: '5000.00',
+            commission_rate: null,
+            booking_amount: null,
+            request_key: '11111111-1111-4111-8111-111111111111',
+            simulate_outcome: 'success',
+            description: 'Simulated top-up succeeded',
+            created_at: '2026-12-09T16:31:20Z',
+          },
+          {
+            id: 91,
+            booking_id: 12,
+            deduction_id: null,
+            transaction_type: 'free_booking',
+            amount: '0.00',
+            balance_before: '0.00',
+            balance_after: '0.00',
+            commission_rate: null,
+            booking_amount: '4000.00',
+            request_key: null,
+            simulate_outcome: null,
+            description: 'Commission-free booking',
+            created_at: '2026-12-09T16:00:00Z',
+          },
+        ],
+      })
+    );
+
+    component.loadTransactions();
+    fixture.detectChanges();
+
+    const text = (fixture.nativeElement as HTMLElement).textContent || '';
+    expect(text).toContain('Artisan Listing Fee');
+    expect(text).toContain('- LKR 500.00');
+    expect(text).toContain('+ LKR 5,000.00');
+    expect(text).toContain('Commission-Free Booking');
+    expect(text).toContain('LKR 0.00 (Free)');
+  });
 });

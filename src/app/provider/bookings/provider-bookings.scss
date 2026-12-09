@@ -1,3 +1,5 @@
+@use '../styles/portal';
+
 .bookings-shell {
   display: flex;
   flex-direction: column;
@@ -1048,3 +1050,27 @@
 
 .booking-detail-panel { background: white; border: 1px solid #dce5ef; border-radius: 10px; padding: 1rem; margin: 1rem 0; }
 .booking-detail-panel button { margin: .2rem; }
+
+@include portal.page('.bookings-shell', '.bookings-header');
+.controls-bar, .bookings-table-card, .booking-detail-panel { @include portal.card; }
+
+.data-table :is(.listing-cell, .traveler-cell, .dates-cell, .ref-stack) { overflow-wrap: anywhere; }
+.data-table .status-badge.pending { color: #92400e; background: #fef3c7; }
+.data-table .status-badge.confirmed, .data-table .status-badge.completed { color: #166534; background: #dcfce7; }
+.data-table .status-badge.cancelled, .data-table .status-badge.rejected { color: #991b1b; background: #fee2e2; }
+@media (max-width: 760px) {
+  .bookings-table-card { border: 0; background: transparent; box-shadow: none; }
+  .data-table, .data-table tbody { display: block; }
+  .data-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .data-table tbody { display: grid; gap: .6rem; }
+  .data-table tbody tr { @include portal.card; display: block; padding: .4rem .65rem; }
+  .data-table tbody td {
+    display: grid; grid-template-columns: minmax(88px, .68fr) minmax(0, 1fr); gap: .55rem;
+    align-items: start; padding: .35rem 0; white-space: normal; min-width: 0;
+  }
+  .data-table tbody td::before { content: attr(data-label); color: #64748b; font-weight: 650; }
+  .data-table tbody tr:last-child td { border-bottom: 1px solid #f1f5f9; }
+  .data-table tbody tr td:last-child { border: 0; }
+  .data-table :is(.listing-cell, .traveler-cell, .dates-cell) { width: auto; min-width: 0; max-width: none; }
+  .data-table .action-btn-group { flex-wrap: wrap; align-items: flex-start; }
+}

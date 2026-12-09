@@ -22,16 +22,16 @@ import { Component, input } from '@angular/core';
     .account-page-header {
       display: flex;
       justify-content: space-between;
-      align-items: flex-start;
+      align-items: center;
       gap: 1rem;
       flex-wrap: wrap;
-      margin-bottom: 1.25rem;
+      margin-bottom: .15rem;
     }
 
     .header-copy h1 {
       margin: 0;
       color: #082b5c;
-      font-size: clamp(1.45rem, 2.2vw, 1.85rem);
+      font-size: clamp(1.5rem, 2.2vw, 1.875rem);
       font-weight: 700;
       letter-spacing: -0.02em;
       line-height: 1.2;
@@ -40,7 +40,7 @@ import { Component, input } from '@angular/core';
     .header-desc {
       margin: 0.35rem 0 0;
       color: #64748b;
-      font-size: 0.94rem;
+      font-size: .875rem;
       line-height: 1.5;
     }
 

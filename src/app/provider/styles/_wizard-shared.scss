@@ -1,3 +1,5 @@
+@use 'portal';
+
 /* Shared Provider-Only 3-Step Publishing Wizard Styles (CeylonGo Blue & White) */
 
 .wizard-shell,
@@ -679,3 +681,13 @@ textarea.form-input {
     flex-wrap: wrap;
   }
 }
+
+@include portal.page('.wizard-shell, .wizard-container', '.wizard-header');
+.wizard-header .header-left .wizard-title { font-size: clamp(1.625rem, 2.25vw, 1.875rem); }
+.stepper-container, .step-card {
+  @include portal.card;
+  padding: clamp(.85rem, 2vw, 1.25rem);
+}
+.step-card .step-title { font-size: 1.125rem; }
+.form-grid > *, .step-item { min-width: 0; }
+.wizard-footer { flex-wrap: wrap; gap: .65rem; }

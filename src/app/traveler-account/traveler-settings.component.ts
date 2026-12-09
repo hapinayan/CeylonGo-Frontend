@@ -38,8 +38,6 @@ import { TravelerAccountService } from './traveler-account.service';
         headingId="settings-heading"
       />
 
-      <app-recommendation-settings />
-
       <!-- Section A: Account Information -->
       <section class="settings-card" aria-labelledby="section-account-info">
         <div class="card-head">
@@ -192,6 +190,8 @@ import { TravelerAccountService } from './traveler-account.service';
       </section>
 
       <!-- Section C: In-App Notification Preferences -->
+      <app-recommendation-settings />
+
       <section class="settings-card" aria-labelledby="section-notif-prefs">
         <div class="card-head">
           <div>
@@ -222,7 +222,7 @@ import { TravelerAccountService } from './traveler-account.service';
                   <small>In-app notifications for reservation requests, confirmations, and cancellations</small>
                 </div>
                 <input
-                  type="checkbox"
+                  type="checkbox" role="switch" class="account-toggle"
                   [checked]="notifSettings().booking_updates"
                   [disabled]="isSavingNotifSettings()"
                   (change)="toggleNotifSetting('booking_updates', $any($event.target).checked)"
@@ -236,7 +236,7 @@ import { TravelerAccountService } from './traveler-account.service';
                   <small>In-app alerts for academic demo and at-location payment records</small>
                 </div>
                 <input
-                  type="checkbox"
+                  type="checkbox" role="switch" class="account-toggle"
                   [checked]="notifSettings().payment_updates"
                   [disabled]="isSavingNotifSettings()"
                   (change)="toggleNotifSetting('payment_updates', $any($event.target).checked)"
@@ -250,7 +250,7 @@ import { TravelerAccountService } from './traveler-account.service';
                   <small>In-app alerts for likes and comments on your travel posts</small>
                 </div>
                 <input
-                  type="checkbox"
+                  type="checkbox" role="switch" class="account-toggle"
                   [checked]="notifSettings().community_activity"
                   [disabled]="isSavingNotifSettings()"
                   (change)="toggleNotifSetting('community_activity', $any($event.target).checked)"
@@ -264,7 +264,7 @@ import { TravelerAccountService } from './traveler-account.service';
                   <small>Optional in-app announcements and seasonal CeylonGo travel offers</small>
                 </div>
                 <input
-                  type="checkbox"
+                  type="checkbox" role="switch" class="account-toggle"
                   [checked]="notifSettings().promotional_updates"
                   [disabled]="isSavingNotifSettings()"
                   (change)="toggleNotifSetting('promotional_updates', $any($event.target).checked)"
@@ -337,6 +337,7 @@ import { TravelerAccountService } from './traveler-account.service';
       />
     </app-traveler-account-layout>
   `,
+  styleUrls: ['../shared/account/account-toggle.css'],
   styles: [`
     .settings-card {
       background: #ffffff;
@@ -566,13 +567,6 @@ import { TravelerAccountService } from './traveler-account.service';
         font-size: 0.8rem;
       }
 
-      input[type='checkbox'] {
-        width: 20px;
-        height: 20px;
-        accent-color: #0066ff;
-        cursor: pointer;
-        flex-shrink: 0;
-      }
     }
 
     .mandatory-item .pref-toggle-row {
@@ -673,6 +667,12 @@ import { TravelerAccountService } from './traveler-account.service';
         grid-template-columns: 1fr;
       }
     }
+
+    .settings-card { margin: 0; padding: clamp(.9rem, 2.2cqw, 1.25rem); }
+    .spec-box { min-width: 0; overflow-wrap: anywhere; }
+    .pref-toggle-row { min-height: 44px; }
+    .pw-input-wrap { min-width: 0; }
+    .pw-input-wrap input { width: 100%; min-width: 0; }
   `],
 })
 export class TravelerSettingsComponent implements OnInit {

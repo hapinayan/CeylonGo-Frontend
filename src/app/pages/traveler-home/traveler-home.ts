@@ -9,6 +9,8 @@ import {
   ElementRef,
   ViewChild,
   DestroyRef,
+  afterNextRender,
+  viewChildren,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -73,6 +75,45 @@ export class TravelerHome implements OnInit {
   readonly authModalService = inject(AuthModalService);
   private readonly aiPlannerService = inject(AiPlannerService);
   private readonly artisanService = inject(ArtisanService);
+
+
+  readonly heroSlides = [
+    'fishing', 'village', 'craft', 'cooking', 'coast', 'paddy', 'hospitality', 'lagoon',
+  ] as const;
+  readonly heroFrame = signal({ current: 0, previous: -1 });
+  private readonly heroPhotos = viewChildren<ElementRef<HTMLImageElement>>('heroPhoto');
+
+  constructor() {
+    afterNextRender(() => this.startHeroSlideshow());
+  }
+
+  private startHeroSlideshow(): void {
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    let requested = 0;
+    let decoding = false;
+
+    const timer = window.setInterval(async () => {
+      if (reducedMotion.matches || document.hidden || decoding) return;
+
+      requested = (requested + 1) % this.heroSlides.length;
+      const photo = this.heroPhotos()[requested]?.nativeElement;
+      if (!photo || requested === this.heroFrame().current) return;
+
+      decoding = true;
+      try {
+        await photo.decode();
+        if (!this.destroyRef.destroyed && !reducedMotion.matches && !document.hidden) {
+          this.heroFrame.update(({ current }) => ({ current: requested, previous: current }));
+        }
+      } catch {
+        // Keep the current background if the next image failed to load.
+      } finally {
+        decoding = false;
+      }
+    }, 5000);
+
+    this.destroyRef.onDestroy(() => window.clearInterval(timer));
+  }
 
   readonly toastMessage = signal<string | null>(null);
 

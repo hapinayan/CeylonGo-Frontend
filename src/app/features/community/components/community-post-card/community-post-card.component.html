@@ -1,153 +1,187 @@
-<article class="post-card">
-  <!-- AUTHOR HEADER -->
-  <header class="post-header">
-    <div class="author-block">
-      <div class="author-avatar" [class.provider]="post.author_type === 'provider'" aria-hidden="true">
+<article class="post-card" [class.expanded]="expanded">
+  @if (post.media[coverIndex]; as photo) {
+    <div class="cover">
+      <button
+        class="cover-photo"
+        type="button"
+        (click)="openPhoto(coverIndex)"
+        [attr.aria-label]="'Open gallery, photo ' + (coverIndex + 1) + ' of ' + post.media.length"
+      >
+        <img
+          [src]="photo.image_url"
+          [alt]="photo.alt_text || 'Photo by ' + displayName"
+          loading="lazy"
+        />
+      </button>
+      @if (post.media.length > 1) {
+        <button
+          type="button"
+          class="cover-arrow previous"
+          aria-label="Previous photo"
+          (click)="stepPhoto(-1)"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7" /></svg>
+        </button>
+        <button
+          type="button"
+          class="cover-arrow next"
+          aria-label="Next photo"
+          (click)="stepPhoto(1)"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg>
+        </button>
+        <span class="photo-count" aria-live="polite"
+          >{{ coverIndex + 1 }} / {{ post.media.length }}</span
+        >
+      }
+    </div>
+    @if (expanded && post.media.length > 1) {
+      <div class="photo-strip" aria-label="Post photographs">
+        @for (item of post.media; track item.id; let index = $index) {
+          <button
+            type="button"
+            (click)="openPhoto(index)"
+            [attr.aria-label]="'View photo ' + (index + 1)"
+          >
+            <img [src]="item.image_url" alt="" loading="lazy" />
+          </button>
+        }
+      </div>
+    }
+  }
+
+  <div class="post-info">
+    <header class="post-header">
+      <div
+        class="author-avatar"
+        [class.provider]="post.author_type === 'provider'"
+        aria-hidden="true"
+      >
         {{ authorInitials }}
       </div>
       <div class="author-meta">
         <div class="author-top-line">
-          <strong class="author-name">{{ post.author_name }}</strong>
-          <span class="role-badge" [class.provider]="post.author_type === 'provider'">
-            {{ authorLabel }}
-          </span>
+          <strong>{{ displayName }}</strong>
+          <span class="role-badge">{{ authorLabel }}</span>
         </div>
-        @if (post.author.provider_business_name) {
-          <p class="business-line">
-            {{ post.author.provider_business_name }}
-            @if (post.author.provider_district) {
-              <span>&middot; {{ post.author.provider_district }}</span>
-            }
-          </p>
-        }
-        <p class="time-line">
-          <time [attr.datetime]="post.created_at">{{ post.created_at | date:'mediumDate' }} at {{ post.created_at | date:'shortTime' }}</time>
+        <div class="time-line">
+          <time [attr.datetime]="post.created_at">{{ post.created_at | date: 'mediumDate' }}</time>
           @if (wasEdited) {
-            <span class="edited-tag">&middot; Edited</span>
+            <span> &middot; Edited</span>
           }
-        </p>
+        </div>
       </div>
-    </div>
-
-    <div class="menu-wrap">
-      <button
-        type="button"
-        class="menu-trigger-btn"
-        (click)="toggleMenu($event)"
-        aria-label="Post options"
-        [attr.aria-expanded]="isMenuOpen()"
-      >
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-          <circle cx="12" cy="5" r="2" />
-          <circle cx="12" cy="12" r="2" />
-          <circle cx="12" cy="19" r="2" />
-        </svg>
-      </button>
-
-      @if (isMenuOpen()) {
-        <div class="post-dropdown" role="menu" (click)="$event.stopPropagation()">
-          @if (isOwner) {
-            <button type="button" class="dropdown-item" role="menuitem" (click)="onEdit($event)">
-              Edit Post
-            </button>
-            <button type="button" class="dropdown-item danger" role="menuitem" (click)="onDelete($event)">
-              Delete Post
-            </button>
-          } @else {
-            <button type="button" class="dropdown-item" role="menuitem" (click)="onReport($event)">
-              Report Post
-            </button>
+      @if (!isPreview) {
+        <div class="menu-wrap">
+          <button
+            type="button"
+            class="menu-trigger-btn"
+            (click)="toggleMenu($event)"
+            aria-label="Post options"
+            [attr.aria-expanded]="isMenuOpen()"
+            (keydown.escape)="closeMenu()"
+          >
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <circle cx="5" cy="12" r="1.8" />
+              <circle cx="12" cy="12" r="1.8" />
+              <circle cx="19" cy="12" r="1.8" />
+            </svg>
+          </button>
+          @if (isMenuOpen()) {
+            <div
+              class="post-dropdown"
+              (click)="$event.stopPropagation()"
+              (keydown.escape)="closeMenu()"
+            >
+              @if (isOwner) {
+                <button type="button" (click)="onEdit($event)">Edit Post</button>
+                <button type="button" class="danger" (click)="onDelete($event)">Delete Post</button>
+              } @else {
+                <button type="button" (click)="onReport($event)">Report Post</button>
+              }
+            </div>
           }
         </div>
       }
-    </div>
-  </header>
+    </header>
 
-  <!-- BODY TEXT -->
-  <div class="post-body">
-    <p class="post-text">{{ post.body }}</p>
-  </div>
+    @if (expanded) {
+      <p class="post-text">{{ post.body }}</p>
+    } @else if (actorMode === 'provider') {
+      <button
+        class="story-link"
+        type="button"
+        (click)="detailRequested.emit(post)"
+        aria-label="Read full post"
+      >
+        <span class="post-text preview">{{ post.body || 'View post' }}</span>
+      </button>
+    } @else {
+      <a
+        class="story-link"
+        [routerLink]="['/community/posts', post.id]"
+        aria-label="Read full post"
+      >
+        <span class="post-text preview">{{ post.body || 'View post' }}</span>
+      </a>
+    }
 
-  <!-- PHOTOGRAPHS -->
-  @if (post.media.length > 0) {
-    <div class="media-grid" [ngClass]="mediaGridClass()" aria-label="Post photographs">
-      @for (photo of post.media; track photo.id; let idx = $index) {
-        <button
-          type="button"
-          class="media-slot"
-          (click)="openPhoto(idx)"
-          [attr.aria-label]="'View photo ' + (idx + 1) + ' of ' + post.media.length"
-        >
-          <img
-            [src]="photo.image_url"
-            [alt]="photo.alt_text || (post.author_name + ' travel photo ' + (idx + 1))"
-            loading="lazy"
-          />
-        </button>
-      }
-    </div>
-  }
-
-  <!-- ENGAGEMENT SUMMARY & ACTION BAR -->
-  <footer class="post-footer">
-    <div class="counts-row">
-      <span>{{ post.likes_count }} {{ post.likes_count === 1 ? 'Like' : 'Likes' }}</span>
-      <span>{{ post.comments_count }} {{ post.comments_count === 1 ? 'Comment' : 'Comments' }}</span>
-    </div>
-
-    <div class="actions-row">
+    <footer class="actions-row">
       <button
         type="button"
         class="action-btn"
         [class.active]="post.viewer_has_liked"
-        [disabled]="isLikeBusy()"
+        [attr.aria-pressed]="post.viewer_has_liked"
+        [attr.aria-label]="'Like, ' + post.likes_count + ' likes'"
+        [disabled]="isLikeBusy() || isPreview"
         (click)="onToggleLike()"
       >
-        <svg width="17" height="17" viewBox="0 0 24 24" [attr.fill]="post.viewer_has_liked ? '#0066FF' : 'none'" [attr.stroke]="post.viewer_has_liked ? '#0066FF' : 'currentColor'" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M7 10v12" />
-          <path d="M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z" />
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path
+            d="M20.8 4.6a5.1 5.1 0 0 0-7.2 0L12 6.2l-1.6-1.6a5.1 5.1 0 0 0-7.2 7.2l8.8 8.7 8.8-8.7a5.1 5.1 0 0 0 0-7.2Z"
+          />
         </svg>
-        <span>{{ post.viewer_has_liked ? 'Liked' : 'Like' }}</span>
+        {{ post.likes_count }}
       </button>
-
-      @if (inlineCommentsOnly) {
-        <button type="button" class="action-btn" (click)="onCommentClick()">
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
-          </svg>
-          <span>Comment</span>
-        </button>
-      } @else {
-        <a [routerLink]="['/community/posts', post.id]" class="action-btn">
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
-          </svg>
-          <span>Comment</span>
-        </a>
+      @if (!expanded || showCommentsAction) {
+        @if (!inlineCommentsOnly && isAuthenticated) {
+          <a
+            class="action-btn"
+            [routerLink]="['/community/posts', post.id]"
+            [attr.aria-label]="'Comment, ' + post.comments_count + ' comments'"
+          >
+            <ng-container *ngTemplateOutlet="commentIcon" />{{ post.comments_count }}
+          </a>
+        } @else {
+          <button
+            type="button"
+            class="action-btn"
+            (click)="onCommentClick()"
+            [attr.aria-label]="'Comment, ' + post.comments_count + ' comments'"
+          >
+            <ng-container *ngTemplateOutlet="commentIcon" />{{ post.comments_count }}
+          </button>
+        }
       }
-
       <button
         type="button"
         class="action-btn"
         [class.active]="post.viewer_has_saved"
-        [disabled]="isSaveBusy()"
+        [attr.aria-pressed]="post.viewer_has_saved"
+        [disabled]="isSaveBusy() || isPreview"
         (click)="onToggleSave()"
       >
-        <svg width="17" height="17" viewBox="0 0 24 24" [attr.fill]="post.viewer_has_saved ? '#0066FF' : 'none'" [attr.stroke]="post.viewer_has_saved ? '#0066FF' : 'currentColor'" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z" />
-        </svg>
-        <span>{{ post.viewer_has_saved ? 'Saved' : 'Save' }}</span>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4Z" /></svg>
+        {{ post.viewer_has_saved ? 'Saved' : 'Save' }}
       </button>
-
-      @if (!isOwner) {
-        <button type="button" class="action-btn report-btn" (click)="onReport($event)">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z" />
-            <line x1="4" y1="22" x2="4" y2="15" />
-          </svg>
-          <span>Report</span>
-        </button>
-      }
-    </div>
-  </footer>
+    </footer>
+  </div>
 </article>
+
+<ng-template #commentIcon>
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <path
+      d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5 9 9 0 0 1-3.8-.8L3 21l1.8-5.7a9 9 0 0 1-.8-3.8A8.5 8.5 0 0 1 12.5 3h.5a8.5 8.5 0 0 1 8 8v.5Z"
+    />
+  </svg>
+</ng-template>

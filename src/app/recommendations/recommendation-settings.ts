@@ -10,23 +10,31 @@ import { RecommendationService } from './recommendation.service';
   template: `
     <section aria-labelledby="recommendation-preferences">
       <h2 id="recommendation-preferences">Recommendation Preferences</h2>
-      <p>
-        Allow CeylonGo to use your searches, viewed services, wishlist activity, and booking history
-        to improve your recommendations.
-      </p>
       @if (loaded()) {
-        <label>
+        <label class="preference-row">
+          <span>
+            <strong>Personalized Recommendations</strong>
+            <small>Allow CeylonGo to use your searches, viewed services, wishlist activity and booking history to improve your recommendations.</small>
+          </span>
           <input
             type="checkbox"
+            role="switch"
+            class="account-toggle"
+            aria-label="Personalized Recommendations"
             [checked]="enabled()"
             [disabled]="busy()"
             (change)="save($any($event.target).checked)"
           />
-          Personalized Recommendations
         </label>
-        <button type="button" [disabled]="busy()" (click)="confirming.set(true)">
-          Clear Recommendation History
-        </button>
+        <div class="history-row">
+          <span>
+            <strong>Recommendation history</strong>
+            <small>Clear the searches and views used for recommendations.</small>
+          </span>
+          <button type="button" class="danger" [disabled]="busy()" (click)="confirming.set(true)">
+            Clear Recommendation History
+          </button>
+        </div>
       } @else if (busy()) {
         <p role="status">Loading recommendation settings…</p>
       } @else {
@@ -48,38 +56,37 @@ import { RecommendationService } from './recommendation.service';
       />
     }
   `,
+
+  styleUrls: ['../shared/account/account-toggle.css'],
   styles: `
     section {
       background: #fff;
       border: 1px solid #e2e8f0;
-      border-radius: 16px;
-      padding: 1.25rem;
-      margin: 0 0 1.25rem;
-      color: #142747;
+      border-radius: 14px;
+      padding: clamp(.9rem, 2.2cqw, 1.25rem);
+      color: #082b5c;
     }
-    h2 {
-      margin: 0;
-      font-size: 1.18rem;
-    }
-    p {
-      color: #475569;
-    }
-    label {
+    h2 { margin: 0; font-size: 1.08rem; }
+    .preference-row, .history-row {
       display: flex;
+      justify-content: space-between;
       align-items: center;
-      gap: 0.6rem;
-      margin: 1rem 0;
+      gap: .75rem;
+      padding: .8rem 0;
     }
-    input {
-      accent-color: #155ac6;
-    }
+    .history-row { border-top: 1px solid #e2e8f0; flex-wrap: wrap; padding-bottom: 0; }
+    strong, small { display: block; }
+    strong { font-size: .9rem; }
+    small, p { color: #475569; font-size: .84rem; line-height: 1.5; }
+    small { margin-top: .15rem; }
     button {
-      border: 1px solid #aac4e8;
-      border-radius: 8px;
-      padding: 0.65rem 1rem;
-      color: #155ac6;
-      background: white;
+      min-height: 36px; border: 1px solid #cbd5e1; border-radius: 9px;
+      padding: .45rem .8rem; font: inherit; font-size: .82rem; font-weight: 600;
+      color: #082b5c; background: #fff; cursor: pointer;
     }
+    button.danger { color: #b91c1c; }
+    button:disabled { opacity: .55; cursor: wait; }
+    [role='alert'] { color: #b91c1c; }
   `,
 })
 export class RecommendationSettings {

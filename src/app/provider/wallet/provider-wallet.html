@@ -153,6 +153,7 @@
   <!-- Transaction History -->
   @if (!isPreview()) {
     <app-wallet-transactions-table
+      class="provider-ledger"
       [transactions]="transactions()"
       [total]="totalTransactions()"
       [page]="page()"

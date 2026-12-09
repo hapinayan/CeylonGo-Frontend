@@ -16,7 +16,7 @@ import {
     <div class="provider-reviews-page">
       <header class="page-head">
         <div>
-          <h1>Customer Reviews</h1>
+          <h1>Reviews</h1>
           <p>Read-only verified traveler feedback for your published services.</p>
         </div>
       </header>
@@ -50,16 +50,17 @@ import {
       }
 
       <section class="filters-bar">
-        <select [ngModel]="category()" (ngModelChange)="category.set($event); load()">
+        <select aria-label="Service category" [ngModel]="category()" (ngModelChange)="category.set($event); load()">
           <option value="">All Categories</option>
           <option value="homestay">Homestays</option>
           <option value="adventure">Adventures</option>
           <option value="guide">Tour Guides</option>
           <option value="bike">Motorbikes</option>
           <option value="bicycle">Bicycles</option>
+          <option value="artisan">Local Artisans</option>
         </select>
 
-        <select [ngModel]="rating()" (ngModelChange)="rating.set($event); load()">
+        <select aria-label="Star rating" [ngModel]="rating()" (ngModelChange)="rating.set($event); load()">
           <option value="">All Ratings</option>
           <option value="5">5 Stars</option>
           <option value="4">4 Stars</option>
@@ -68,7 +69,7 @@ import {
           <option value="1">1 Star</option>
         </select>
 
-        <select [ngModel]="selectedListingId()" (ngModelChange)="selectedListingId.set($event); load()">
+        <select aria-label="Service" [ngModel]="selectedListingId()" (ngModelChange)="selectedListingId.set($event); load()">
           <option value="">All Services</option>
           @for (svc of serviceOptions(); track svc.id) {
             <option [value]="svc.id">{{ svc.title }}</option>
@@ -116,12 +117,12 @@ import {
     </div>
   `,
   styles: `
-    .provider-reviews-page { padding: 24px; max-width: 1080px; }
-    .page-head h1 { margin: 0 0 4px; color: #0f172a; font-size: 1.5rem; }
+    .provider-reviews-page { min-width: 0; }
+    .page-head h1 { margin: 0 0 4px; color: #0f172a; font-size: clamp(1.625rem, 2.25vw, 1.875rem); }
     .page-head p { margin: 0 0 20px; color: #64748b; }
     .summary-banner {
       display: grid;
-      grid-template-columns: 180px 180px 1fr;
+      grid-template-columns: minmax(110px, .7fr) minmax(110px, .7fr) minmax(0, 1.5fr);
       gap: 16px;
       margin-bottom: 20px;
     }
@@ -131,8 +132,8 @@ import {
     .metric-card, .distribution-card {
       background: #ffffff;
       border: 1px solid #e2e8f0;
-      border-radius: 14px;
-      padding: 16px 18px;
+      border-radius: 12px;
+      padding: .8rem 1rem;
     }
     .metric-label { display: block; font-size: 0.82rem; color: #64748b; margin-bottom: 6px; }
     .metric-value { font-size: 1.7rem; color: #0f172a; }
@@ -148,6 +149,9 @@ import {
     }
     .filters-bar select {
       min-height: 38px;
+      min-width: 0;
+      max-width: 100%;
+      text-overflow: ellipsis;
       padding: 0 12px;
       border: 1px solid #cbd5e1;
       border-radius: 10px;
@@ -157,9 +161,10 @@ import {
     .review-card {
       background: #ffffff;
       border: 1px solid #e2e8f0;
-      border-radius: 14px;
-      padding: 16px 18px;
+      border-radius: 12px;
+      padding: .8rem 1rem;
     }
+    .review-head > div { min-width: 0; overflow-wrap: anywhere; }
     .review-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
     .cat-pill {
       display: inline-block;
@@ -174,14 +179,14 @@ import {
     }
     h3 { margin: 0; font-size: 1rem; color: #0f172a; }
     .byline { margin: 4px 0 0; font-size: 0.84rem; color: #64748b; }
-    .stars { color: #cbd5e1; font-size: 1.1rem; }
+    .stars { color: #cbd5e1; font-size: 1.1rem; white-space: nowrap; }
     .stars .filled { color: #f59e0b; }
-    .comment { margin: 10px 0 0; color: #334155; line-height: 1.5; }
+    .comment { margin: 10px 0 0; color: #334155; line-height: 1.5; overflow-wrap: anywhere; }
     .comment.muted { color: #94a3b8; font-style: italic; }
     .empty-box, .error-box {
       background: #ffffff;
       border: 1px solid #e2e8f0;
-      border-radius: 14px;
+      border-radius: 12px;
       padding: 28px;
       text-align: center;
       color: #475569;

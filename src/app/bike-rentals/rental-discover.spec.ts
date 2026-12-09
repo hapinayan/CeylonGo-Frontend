@@ -157,12 +157,13 @@ describe('Rental discovery', () => {
       link.click();
       await harness.fixture.whenStable();
       http.expectOne(base + '/12').flush(vehicle);
-      http.expectOne(req => req.url === base + '/12/reviews').flush({ items: [], total: 0 });
+      harness.detectChanges();
+      http.expectOne(req => req.url === base.replace('/rental-vehicles', '/listings') + '/12/reviews').flush({ summary: { listing_id: 12, average_rating: null, total_reviews: 0, breakdown: { '1': 0, '2': 0, '3': 0, '4': 0, '5': 0 } }, items: [], total: 0, page: 1, limit: 5, total_pages: 0 });
       harness.detectChanges();
       http
         .match(`${environment.apiBaseUrl}/recommendations/similar/12?limit=5`)
         .forEach((req) => req.flush({ recommendation_type: 'similar_services', items: [] }));
-      expect(page().textContent).toContain('No published reviews yet.');
+      expect(page().textContent).toContain('No reviews yet.');
       await click('Back');
       const back = list('bike', [vehicle], 12);
       expect(back.request.params.get('city')).toBe('Galle');
@@ -223,11 +224,12 @@ describe('Rental discovery', () => {
       const detail = http.expectOne({ method: 'GET', url: base + '/12' });
       expect(detail.request.context.get(ANONYMOUS_API_REQUEST)).toBe(true);
       detail.flush(vehicle);
-      const reviews = http.expectOne(req => req.url === base + '/12/reviews');
-      expect(reviews.request.params.get('limit')).toBe('5');
       const availability = http.expectOne(req => req.url === base + '/12/availability');
       expect(availability.request.params.get('start_date')).toBe('2099-01-01T00:00:00+05:30');
       expect(availability.request.params.get('end_date')).toBe('2099-01-02T00:00:00+05:30');
+      harness.detectChanges();
+      const reviews = http.expectOne(req => req.url === base.replace('/rental-vehicles', '/listings') + '/12/reviews');
+      expect(reviews.request.params.get('limit')).toBe('5');
       return { reviews, availability };
     };
     const failed = loadDetails();
@@ -239,12 +241,23 @@ describe('Rental discovery', () => {
       .forEach((req) => req.flush({ recommendation_type: 'similar_services', items: [] }));
     expect(page().textContent).toContain(vehicle.vehicle_name);
     expect(page().textContent).toContain('Availability couldn');
-    expect(page().textContent).toContain('Reviews couldn');
+    expect(page().textContent).toContain('Could not load reviews right now.');
     await click('Retry');
-    const success = loadDetails();
-    success.reviews.flush({ total: 1, average_rating: 4.5, page: 1, limit: 5, pages: 1,
-      items: [{ id: 8, rating: '4.5', title: 'Published review', reviewer_name: null, comment: null }] });
-    success.availability.flush({ vehicle_id: 12, is_available: false, unavailable_periods: [] });
+    http.expectOne(req => req.url === base.replace('/rental-vehicles', '/listings') + '/12/reviews').flush({
+      summary: { listing_id: 12, average_rating: 4.5, total_reviews: 1, breakdown: { '1': 0, '2': 0, '3': 0, '4': 0, '5': 1 } },
+      total: 1, page: 1, limit: 5, total_pages: 1,
+      items: [{ id: 8, listing_id: 12, reviewer_name: 'Traveler', verified_booking: true, rating: 5, comment: 'Published review', status: 'published', created_at: '2026-12-01T10:00:00Z', updated_at: '2026-12-01T10:00:00Z' }],
+    });
+    harness.detectChanges();
+    await click('Retry');
+    http.expectOne(req => req.url === base + '/12/availability').flush({ vehicle_id: 12, is_available: false, unavailable_periods: [] });
+    http.expectOne({ method: 'GET', url: base + '/12' }).flush(vehicle);
+    harness.detectChanges();
+    http.match(req => req.url === base.replace('/rental-vehicles', '/listings') + '/12/reviews').forEach(r => r.flush({
+      summary: { listing_id: 12, average_rating: 4.5, total_reviews: 1, breakdown: { '1': 0, '2': 0, '3': 0, '4': 0, '5': 1 } },
+      total: 1, page: 1, limit: 5, total_pages: 1,
+      items: [{ id: 8, listing_id: 12, reviewer_name: 'Traveler', verified_booking: true, rating: 5, comment: 'Published review', status: 'published', created_at: '2026-12-01T10:00:00Z', updated_at: '2026-12-01T10:00:00Z' }],
+    }));
     harness.detectChanges();
     http
       .match(`${environment.apiBaseUrl}/recommendations/similar/12?limit=5`)
@@ -257,9 +270,9 @@ describe('Rental discovery', () => {
   it('uses the read-only server quote after successful date validation and keeps the deposit separate', async () => {
     await harness.navigateByUrl('/bicycles/12?pickup=2099-01-01&return=2099-01-02');
     http.expectOne(base + '/12').flush(vehicle);
-    http.expectOne(req => req.url === base + '/12/reviews').flush({ items: [], total: 0 });
     http.expectOne(req => req.url === base + '/12/availability').flush({ is_available: true });
     harness.detectChanges();
+    http.expectOne(req => req.url === base.replace('/rental-vehicles', '/listings') + '/12/reviews').flush({ summary: { listing_id: 12, average_rating: null, total_reviews: 0, breakdown: { '1': 0, '2': 0, '3': 0, '4': 0, '5': 0 } }, items: [], total: 0, page: 1, limit: 5, total_pages: 0 });
     http
       .match(`${environment.apiBaseUrl}/recommendations/similar/12?limit=5`)
       .forEach((req) => req.flush({ recommendation_type: 'similar_services', items: [] }));
@@ -311,9 +324,9 @@ describe('Rental discovery', () => {
   async function openDateCheck(): Promise<void> {
     await harness.navigateByUrl('/bicycles/12?pickup=2099-01-01&return=2099-01-02');
     http.expectOne(base + '/12').flush(vehicle);
-    http.expectOne(req => req.url === base + '/12/reviews').flush({ items: [], total: 0 });
     http.expectOne(req => req.url === base + '/12/availability').flush({ is_available: true });
     harness.detectChanges();
+    http.expectOne(req => req.url === base.replace('/rental-vehicles', '/listings') + '/12/reviews').flush({ summary: { listing_id: 12, average_rating: null, total_reviews: 0, breakdown: { '1': 0, '2': 0, '3': 0, '4': 0, '5': 0 } }, items: [], total: 0, page: 1, limit: 5, total_pages: 0 });
     http
       .match(`${environment.apiBaseUrl}/recommendations/similar/12?limit=5`)
       .forEach((req) => req.flush({ recommendation_type: 'similar_services', items: [] }));

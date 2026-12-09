@@ -11,13 +11,13 @@
 
 .composer-modal {
   width: 100%;
-  max-width: 580px;
+  max-width: 620px;
   max-height: 92vh;
   overflow-y: auto;
   background: #ffffff;
-  border-radius: 16px;
+  border-radius: 22px;
   box-shadow: 0 24px 60px rgba(8, 43, 92, 0.28);
-  padding: 1.25rem;
+  padding: clamp(1rem, 3.5vw, 1.65rem);
   display: flex;
   flex-direction: column;
   gap: 0.95rem;
@@ -32,7 +32,7 @@
 
   h2 {
     margin: 0;
-    font-size: 1.15rem;
+    font-size: 1.35rem;
     font-weight: 700;
     color: #082b5c;
   }

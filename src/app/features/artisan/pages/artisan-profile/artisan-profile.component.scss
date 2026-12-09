@@ -557,3 +557,221 @@
     border-radius: 10px;
   }
 }
+
+
+/* Visit mode, opening hours, and free appointment booking styles */
+.visit-mode-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.22rem 0.65rem;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  background: #e8f1ff;
+  color: #082b5c;
+  border: 1px solid #bfdbfe;
+
+  &.appointment {
+    background: #eff6ff;
+    color: #1d4ed8;
+  }
+
+  &.both {
+    background: #e0f2fe;
+    color: #0369a1;
+  }
+}
+
+.walkin-welcome-box {
+  background: #f0f7ff;
+  border: 1px solid #bfdbfe;
+  border-radius: 10px;
+  padding: 0.85rem;
+  margin: 0.75rem 0;
+
+  .walkin-badge {
+    display: inline-block;
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: #0066ff;
+    margin-bottom: 0.25rem;
+  }
+
+  p {
+    margin: 0;
+    font-size: 0.85rem;
+    color: #334155;
+  }
+}
+
+.sidebar-instructions {
+  font-size: 0.84rem;
+  color: #475569;
+  margin: 0.35rem 0 0.75rem;
+}
+
+.appointment-booking-box {
+  border: 1px solid #dbeafe;
+  background: #f8fbff;
+  border-radius: 12px;
+  padding: 0.9rem;
+  margin: 0.85rem 0;
+}
+
+.booking-box-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 0.65rem;
+  color: #082b5c;
+}
+
+.free-fee-pill {
+  background: #dcfce7;
+  color: #166534;
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 0.15rem 0.5rem;
+  border-radius: 999px;
+}
+
+.booking-field-label {
+  display: block;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #1e293b;
+  margin: 0.55rem 0 0.25rem;
+}
+
+.booking-select,
+.booking-input {
+  width: 100%;
+  padding: 0.5rem 0.65rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  font-size: 0.88rem;
+  background: #ffffff;
+}
+
+.slot-chips {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.45rem;
+}
+
+.slot-chip {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 0.45rem 0.6rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: #ffffff;
+  cursor: pointer;
+  font-size: 0.8rem;
+  color: #0f172a;
+
+  small {
+    color: #64748b;
+    font-size: 0.72rem;
+  }
+
+  &.selected {
+    border-color: #0066ff;
+    background: #eff6ff;
+    color: #082b5c;
+    font-weight: 600;
+  }
+}
+
+.book-visit-btn {
+  width: 100%;
+  margin-top: 0.75rem;
+}
+
+.booking-error-text {
+  color: #b91c1c;
+  font-size: 0.82rem;
+  margin: 0.45rem 0 0;
+}
+
+.booking-confirmed-alert {
+  background: #ecfdf5;
+  border: 1px solid #a7f3d0;
+  border-radius: 8px;
+  padding: 0.65rem;
+  margin-bottom: 0.65rem;
+  font-size: 0.84rem;
+  color: #065f46;
+
+  p {
+    margin: 0.25rem 0;
+  }
+
+  .my-bookings-link {
+    color: #0066ff;
+    font-weight: 600;
+    text-decoration: underline;
+  }
+}
+
+.reviews-header-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.rating-summary-pill {
+  background: #eff6ff;
+  color: #082b5c;
+  border: 1px solid #bfdbfe;
+  border-radius: 999px;
+  padding: 0.2rem 0.65rem;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.visitor-stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  padding: 0.3rem 0.55rem;
+
+  .stepper-btn {
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    border: 1px solid #cbd5e1;
+    background: #f8fafc;
+    color: #082b5c;
+    font-size: 1rem;
+    font-weight: 700;
+    cursor: pointer;
+
+    &:hover:not(:disabled) {
+      border-color: #0066ff;
+      color: #0066ff;
+    }
+
+    &:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+  }
+
+  .stepper-value {
+    min-width: 24px;
+    text-align: center;
+    font-weight: 700;
+    color: #082b5c;
+  }
+
+  .stepper-hint {
+    font-size: 0.76rem;
+    color: #64748b;
+  }
+}

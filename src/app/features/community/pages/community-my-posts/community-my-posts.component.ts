@@ -3,7 +3,6 @@ import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
 import { AuthService } from '../../../../core/services/auth.service';
-import { CommunityExploreSidebarComponent } from '../../components/community-explore-sidebar/community-explore-sidebar.component';
 import { CommunityPostCardComponent } from '../../components/community-post-card/community-post-card.component';
 import { ConfirmDeleteModalComponent } from '../../components/confirm-delete-modal/confirm-delete-modal.component';
 import { CreatePostModalComponent } from '../../components/create-post-modal/create-post-modal.component';
@@ -17,7 +16,6 @@ import { CommunityService, formatCommunityError } from '../../services/community
   imports: [
     CommonModule,
     RouterLink,
-    CommunityExploreSidebarComponent,
     CommunityPostCardComponent,
     CreatePostModalComponent,
     ConfirmDeleteModalComponent,

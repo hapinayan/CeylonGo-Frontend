@@ -1,3 +1,4 @@
+import { AccountConfirmDialogComponent } from '../shared/account/account-confirm-dialog.component';
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
 import { AccountEmptyStateComponent } from '../shared/account/account-empty-state.component';
@@ -15,6 +16,7 @@ import { ReviewsService, TravelerReviewItem } from '../shared/services/reviews.s
     TravelerAccountLayoutComponent,
     AccountPageHeaderComponent,
     AccountEmptyStateComponent,
+    AccountConfirmDialogComponent,
     AccountLoadingSkeletonComponent,
     ReviewFormModalComponent,
   ],
@@ -23,7 +25,7 @@ import { ReviewsService, TravelerReviewItem } from '../shared/services/reviews.s
     <app-traveler-account-layout active="reviews" contentLabel="My Reviews">
       <app-account-page-header
         title="My Reviews"
-        subtitle="View, edit, or withdraw feedback you submitted for completed bookings."
+        description="Your ratings and reviews for experiences and services."
       />
 
       @if (loading()) {
@@ -42,6 +44,9 @@ import { ReviewsService, TravelerReviewItem } from '../shared/services/reviews.s
           [actionRoute]="['/my-bookings']"
         />
       } @else {
+        @if (feedback()) {
+          <p class="review-feedback" [attr.role]="withdrawFailed() ? 'alert' : 'status'">{{ feedback() }}</p>
+        }
         <div class="reviews-grid">
           @for (item of items(); track item.id) {
             <article class="review-card">
@@ -60,7 +65,10 @@ import { ReviewsService, TravelerReviewItem } from '../shared/services/reviews.s
                       <span class="status-pill" [attr.data-status]="item.status">{{ item.status }}</span>
                     </div>
                     <h3>{{ item.listing_title }}</h3>
-                    <p class="meta">{{ item.created_at | date:'mediumDate' }}</p>
+                    <p class="meta">
+                      @if (item.service_category) { <span class="review-category">{{ categoryLabel(item.service_category) }} &middot; </span> }
+                      {{ item.created_at | date:'mediumDate' }}
+                    </p>
                   </div>
                 </div>
                 <div class="stars" [attr.aria-label]="item.rating + ' out of 5 stars'">
@@ -87,7 +95,7 @@ import { ReviewsService, TravelerReviewItem } from '../shared/services/reviews.s
                     type="button"
                     class="btn-danger-outline"
                     [disabled]="busyId() === item.id"
-                    (click)="withdraw(item)"
+                    (click)="pendingWithdrawal.set(item)"
                   >
                     {{ busyId() === item.id ? 'Withdrawing…' : 'Withdraw Review' }}
                   </button>
@@ -98,6 +106,20 @@ import { ReviewsService, TravelerReviewItem } from '../shared/services/reviews.s
         </div>
       }
 
+      @if (pendingWithdrawal(); as item) {
+        <app-account-confirm-dialog
+          [open]="true"
+          title="Withdraw this review?"
+          message="Your review will be removed from the public listing."
+          confirmLabel="Withdraw review"
+          busyLabel="Withdrawing..."
+          [destructive]="true"
+          [busy]="busyId() !== null"
+          (confirmed)="withdraw(item)"
+          (cancelled)="pendingWithdrawal.set(null)"
+        />
+      }
+
       @if (editing(); as target) {
         <app-review-form-modal
           [bookingId]="target.booking_id"
@@ -105,6 +127,7 @@ import { ReviewsService, TravelerReviewItem } from '../shared/services/reviews.s
           [serviceImage]="target.primary_image_url"
           [bookingReference]="target.booking_reference"
           [existingReview]="target"
+          [allowWithdraw]="false"
           (closed)="editing.set(null)"
           (saved)="onUpdated($event)"
           (withdrawn)="onUpdated($event)"
@@ -215,6 +238,18 @@ import { ReviewsService, TravelerReviewItem } from '../shared/services/reviews.s
       background: #fef2f2;
       color: #b91c1c;
     }
+
+    .review-card { padding: clamp(.85rem, 2.1cqw, 1.25rem); box-shadow: 0 2px 6px #082b5c0a; }
+    .service-info > div { min-width: 0; overflow-wrap: anywhere; }
+    .thumb { flex: 0 0 auto; }
+    .comment-text { overflow-wrap: anywhere; }
+    .review-category { color: #475569; }
+    .review-feedback { margin: 0; color: #166534; font-size: .88rem; }
+    .review-feedback[role='alert'] { color: #b91c1c; }
+    @container traveler-account (max-width: 520px) {
+      .card-top { flex-wrap: wrap; align-items: flex-start; gap: .55rem; }
+      .card-actions { flex-wrap: wrap; }
+    }
   `,
 })
 export class TravelerReviewsComponent implements OnInit {
@@ -224,6 +259,18 @@ export class TravelerReviewsComponent implements OnInit {
   readonly loading = signal(true);
   readonly error = signal('');
   readonly editing = signal<TravelerReviewItem | null>(null);
+  readonly pendingWithdrawal = signal<TravelerReviewItem | null>(null);
+  readonly feedback = signal('');
+  readonly withdrawFailed = signal(false);
+
+  categoryLabel(category: string): string {
+    const labels: Record<string, string> = {
+      homestay: 'Homestay', adventure: 'Adventure', guide: 'Tour Guide',
+      bike: 'Motorbike Rental', bicycle: 'Bicycle Rental', artisan: 'Local Artisan',
+    };
+    return labels[category] ?? category.replaceAll('_', ' ');
+  }
+
   readonly busyId = signal<number | null>(null);
 
   ngOnInit(): void {
@@ -251,15 +298,21 @@ export class TravelerReviewsComponent implements OnInit {
 
   withdraw(item: TravelerReviewItem): void {
     if (this.busyId() !== null) return;
+    this.feedback.set('');
+    this.withdrawFailed.set(false);
     this.busyId.set(item.id);
     this.reviewsApi.withdrawReview(item.id).subscribe({
       next: (updated) => {
         this.busyId.set(null);
+        this.pendingWithdrawal.set(null);
         this.onUpdated(updated);
+        this.feedback.set('Review withdrawn.');
       },
       error: () => {
         this.busyId.set(null);
-        this.error.set('Could not withdraw review right now.');
+        this.pendingWithdrawal.set(null);
+        this.withdrawFailed.set(true);
+        this.feedback.set('Could not withdraw review right now.');
       },
     });
   }
