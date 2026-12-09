@@ -1,3 +1,5 @@
+@use '../../styles/portal';
+
 .products-page-shell {
   max-width: 960px;
   margin: 0 auto;
@@ -237,3 +239,6 @@
   text-align: center;
   color: #475569;
 }
+
+@include portal.page('.products-page-shell', '.page-header');
+.item-card, .add-item-panel { @include portal.card; }

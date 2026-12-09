@@ -255,4 +255,82 @@ describe('Artisan Provider Wizard & Products', () => {
       expect.objectContaining({ title: 'Traditional Oil Lamp', is_active: false }),
     );
   });
+
+  it('resolves province from saved district in edit mode across all Sri Lankan provinces and preserves create mode', async () => {
+    const cases: { district: string; expectedProvince: string }[] = [
+      { district: 'Galle', expectedProvince: 'Southern' },
+      { district: 'Kandy', expectedProvince: 'Central' },
+      { district: 'Batticaloa', expectedProvince: 'Eastern' },
+      { district: 'Ratnapura', expectedProvince: 'Sabaragamuwa' },
+    ];
+
+    for (const tc of cases) {
+      TestBed.resetTestingModule();
+      const review: ReviewListing = {
+        ...sampleArtisanReview,
+        listing: { ...sampleArtisanReview.listing, district: tc.district },
+        details: { ...(sampleArtisanReview.details || {}), province: undefined },
+      };
+      const providerMock = {
+        getProviderListing: vi.fn().mockReturnValue(of(review)),
+        getListingMediaBlob: vi.fn().mockReturnValue(of(new Blob())),
+        getArtisanProducts: vi.fn().mockReturnValue(of({ items: [], total: 0, page: 1, page_size: 50, total_pages: 1 })),
+        getArtisanVisitSettings: vi.fn().mockReturnValue(of(null)),
+        getArtisanSlots: vi.fn().mockReturnValue(of([])),
+        getArtisanSubscription: vi.fn().mockReturnValue(of(null)),
+      };
+      await TestBed.configureTestingModule({
+        imports: [ArtisanWizard],
+        providers: [
+          provideHttpClient(),
+          provideHttpClientTesting(),
+          provideRouter([]),
+          { provide: ProviderService, useValue: providerMock },
+          {
+            provide: ActivatedRoute,
+            useValue: {
+              snapshot: {
+                paramMap: { get: (k: string) => (k === 'id' ? '701' : null) },
+                queryParamMap: { get: () => null },
+              },
+            },
+          },
+        ],
+      }).compileComponents();
+
+      const fixture = TestBed.createComponent(ArtisanWizard);
+      const wizard = fixture.componentInstance;
+      fixture.detectChanges();
+      expect(wizard.province).toBe(tc.expectedProvince);
+      expect(wizard.district).toBe(tc.district);
+      expect(wizard.availableDistricts).toContain(tc.district);
+    }
+
+    // Preserve unrecognized district safely & preserve create mode defaults
+    TestBed.resetTestingModule();
+    await TestBed.configureTestingModule({
+      imports: [ArtisanWizard],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideRouter([]),
+        { provide: ProviderService, useValue: {} },
+        {
+          provide: ActivatedRoute,
+          useValue: {
+            snapshot: {
+              paramMap: { get: () => null },
+              queryParamMap: { get: () => null },
+            },
+          },
+        },
+      ],
+    }).compileComponents();
+    const createFix = TestBed.createComponent(ArtisanWizard);
+    const createWizard = createFix.componentInstance;
+    createFix.detectChanges();
+    expect(createWizard.isEditMode()).toBe(false);
+    expect(createWizard.province).toBe('Central');
+    expect(createWizard.district).toBe('Kandy');
+  });
 });

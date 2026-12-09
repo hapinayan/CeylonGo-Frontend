@@ -28,7 +28,8 @@ function artisan(r: ListingReview): AdminArtisanListingItem {
     is_published: r.is_published === true, is_verified: false, is_featured: false,
     verification_status: 'unverified', reviewed_at: r.decided_at,
     rejection_reason: r.decision_reason, provider_business_name: r.provider.business_name,
-    phone: r.provider.phone, email: r.provider.email, products_count: r.details['products']?.length };
+    phone: r.provider.phone, email: r.provider.email, products_count: r.details['products']?.length,
+    artisan_subscription: (r as any).artisan_subscription ?? null };
 }
 
 @Injectable({

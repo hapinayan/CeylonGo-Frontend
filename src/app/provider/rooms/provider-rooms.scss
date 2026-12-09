@@ -1,3 +1,5 @@
+@use '../styles/portal';
+
 .rooms-shell {
   display: flex;
   flex-direction: column;
@@ -512,3 +514,10 @@
     transform: rotate(360deg);
   }
 }
+
+@include portal.page('.rooms-shell', '.rooms-header');
+.room-management-card, .selector-card { @include portal.card; }
+
+.selector-card .selector-left { min-width: 0; max-width: 100%; flex-wrap: wrap; gap: .45rem; }
+.selector-card .selector-dropdown { min-width: 0; max-width: 100%; text-overflow: ellipsis; }
+.room-management-card .room-name { overflow-wrap: anywhere; }

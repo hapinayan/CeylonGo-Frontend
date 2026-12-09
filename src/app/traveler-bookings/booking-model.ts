@@ -3,19 +3,20 @@ export const serviceLabels = {
   activity: 'Adventure',
   eco: 'Adventure',
   guide: 'Tour Guide',
+  artisan: 'Artisan Appointment',
   rental: 'Bike & Bicycle Rental',
 } as const;
 
 export type BookingService = keyof typeof serviceLabels;
 /** Bookable service groups only — Artisan local businesses are non-bookable. */
-export const bookingServices: BookingService[] = ['homestay', 'activity', 'guide', 'rental'];
+export const bookingServices: BookingService[] = ['homestay', 'activity', 'guide', 'rental', 'artisan'];
 export const isBookingService = (value: string): value is BookingService => Object.hasOwn(serviceLabels, value);
 
-export type BookingCategoryFilter = 'all' | 'homestay' | 'activity' | 'guide' | 'bike' | 'bicycle';
+export type BookingCategoryFilter = 'all' | 'homestay' | 'activity' | 'guide' | 'bike' | 'bicycle' | 'artisan';
 
 export interface TravelerBooking {
   service: BookingService;
-  rawCategory?: 'homestay' | 'adventure' | 'guide' | 'bike' | 'bicycle';
+  rawCategory?: 'homestay' | 'adventure' | 'guide' | 'bike' | 'bicycle' | 'artisan';
   id: number;
   listingId?: number;
   reference?: string | null;
@@ -60,7 +61,7 @@ export function uniqueBookings(rows: TravelerBooking[]): TravelerBooking[] {
   return [...unique.values()];
 }
 
-export type BookingFilter = 'all' | 'upcoming' | 'pending' | 'completed' | 'cancelled';
+export type BookingFilter = 'all' | 'upcoming' | 'pending' | 'completed' | 'cancelled' | 'rejected';
 export const bookingKey = (row: TravelerBooking) => row.service + '/' + row.id;
 export const statusLabel = (status: string) => status.replaceAll('_', ' ');
 
@@ -98,7 +99,9 @@ export function matchesBookingFilter(row: TravelerBooking, filter: BookingFilter
     case 'completed':
       return status === 'completed';
     case 'cancelled':
-      return status === 'cancelled' || status === 'rejected';
+      return status === 'cancelled';
+    case 'rejected':
+      return status === 'rejected';
   }
 }
 

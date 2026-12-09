@@ -3,7 +3,6 @@ import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
 import { AuthService } from '../../../../core/services/auth.service';
-import { CommunityExploreSidebarComponent } from '../../components/community-explore-sidebar/community-explore-sidebar.component';
 import { CommunityPostCardComponent } from '../../components/community-post-card/community-post-card.component';
 import { ConfirmDeleteModalComponent } from '../../components/confirm-delete-modal/confirm-delete-modal.component';
 import { CreatePostModalComponent } from '../../components/create-post-modal/create-post-modal.component';
@@ -21,7 +20,6 @@ import { CommunityService, formatCommunityError } from '../../services/community
   imports: [
     CommonModule,
     RouterLink,
-    CommunityExploreSidebarComponent,
     CommunityPostCardComponent,
     CreatePostModalComponent,
     ConfirmDeleteModalComponent,
@@ -63,6 +61,11 @@ export class CommunitySavedComponent implements OnInit {
     return parts.length >= 2 ? (parts[0][0] + parts[1][0]).toUpperCase() : name.slice(0, 2).toUpperCase();
   });
 
+  openCreatePost(): void {
+    this.editingPost.set(null);
+    this.isComposerOpen.set(true);
+  }
+
   ngOnInit(): void {
     this.loadSaved(1);
   }
@@ -102,8 +105,13 @@ export class CommunitySavedComponent implements OnInit {
   }
 
   onPostPublished(saved: CommunityPostDetails): void {
+    const wasEdit = this.editingPost() !== null;
     this.isComposerOpen.set(false);
     this.editingPost.set(null);
+    if (!wasEdit) {
+      this.showToast('info', 'Post published.');
+      return;
+    }
     this.posts.update((items) => items.map((p) => (p.id === saved.id ? saved : p)));
     this.showToast('info', 'Post updated.');
   }

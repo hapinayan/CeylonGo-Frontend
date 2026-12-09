@@ -4,7 +4,8 @@ export type WalletTransactionType =
   | 'top_up'
   | 'free_booking'
   | 'commission_deduction'
-  | 'commission_refund';
+  | 'commission_refund'
+  | 'artisan_listing_fee';
 
 export type SimulateOutcome = 'success' | 'failure';
 

@@ -44,6 +44,9 @@
 
             <div class="meta-summary-row">
               <span class="category-chip">{{ l.craft_category }}</span>
+              <span class="visit-mode-badge" [class.walkin]="visitMode() === 'walk_in'" [class.appointment]="visitMode() === 'appointment'" [class.both]="visitMode() === 'both'">
+                {{ visitModeLabel() }}
+              </span>
               @if (l.business_type) {
                 <span class="sep">&middot;</span>
                 <span class="location-label">{{ l.business_type }}</span>
@@ -244,7 +247,12 @@
 
           <!-- REVIEWS -->
           <section class="detail-card-section reviews-pane">
-            <h2 class="section-title">Reviews ({{ totalReviewCount() }})</h2>
+            <div class="reviews-header-row">
+              <h2 class="section-title">Guest Reviews ({{ totalReviewCount() }})</h2>
+              @if (totalReviewCount() > 0 && averageRating() != null) {
+                <span class="rating-summary-pill">★ {{ averageRating() | number:'1.1-1' }} / 5</span>
+              }
+            </div>
             @if (totalReviewCount() > 0 && reviews()?.items?.length) {
               <div class="reviews-list">
                 @for (rev of reviews()!.items; track rev.id) {
@@ -281,13 +289,109 @@
               </div>
             }
 
-            @if (l.opening_hours) {
-              <p class="sidebar-hours"><strong>Hours:</strong> {{ l.opening_hours }}</p>
+            <p class="sidebar-hours"><strong>Opening Hours:</strong> {{ formattedOpeningHours() }}</p>
+            @if (l.visitor_instructions) {
+              <p class="sidebar-instructions">{{ l.visitor_instructions }}</p>
+            }
+
+            @if (visitMode() === 'walk_in') {
+              <div class="walkin-welcome-box">
+                <span class="walkin-badge">Walk-ins Welcome</span>
+                <p>No appointment needed. Visit directly during business opening hours.</p>
+              </div>
+            }
+
+            @if (supportsAppointments()) {
+              <div class="appointment-booking-box">
+                <div class="booking-box-header">
+                  <strong>Book a Free Visit</strong>
+                  <span class="free-fee-pill">LKR 0 · Free</span>
+                </div>
+
+                @if (appointmentConfirmation(); as conf) {
+                  <div class="booking-confirmed-alert" role="status">
+                    <strong>Appointment Requested!</strong>
+                    <p>Ref: {{ conf.booking_reference || ('#' + conf.id) }} · {{ conf.quantity }} visitor(s) · Status: {{ conf.status }}</p>
+                    <a routerLink="/my-bookings" class="my-bookings-link">View in My Bookings &rarr;</a>
+                  </div>
+                }
+
+                @if (availableDates().length > 0) {
+                  <label class="booking-field-label" for="artisan-visit-date">Select Date</label>
+                  <select
+                    id="artisan-visit-date"
+                    class="booking-select"
+                    [ngModel]="selectedDate()"
+                    (ngModelChange)="onDateChange($event)"
+                  >
+                    @for (d of availableDates(); track d) {
+                      <option [value]="d">{{ d }}</option>
+                    }
+                  </select>
+
+                  <label class="booking-field-label">Available Time Slots</label>
+                  <div class="slot-chips">
+                    @for (slot of slotsForSelectedDate(); track slot.id) {
+                      <button
+                        type="button"
+                        class="slot-chip"
+                        [class.selected]="selectedSlotId() === slot.id"
+                        (click)="onSlotSelect(slot.id)"
+                      >
+                        <span>{{ slot.start_time }} - {{ slot.end_time }}</span>
+                        <small>{{ slot.remaining_visitors }} left</small>
+                      </button>
+                    }
+                  </div>
+
+                  <label class="booking-field-label">Number of Visitors</label>
+                  <div class="visitor-stepper">
+                    <button
+                      type="button"
+                      class="stepper-btn"
+                      [disabled]="visitorCount() <= 1"
+                      (click)="visitorCount.set(visitorCount() - 1)"
+                      aria-label="Decrease visitors"
+                    >
+                      &minus;
+                    </button>
+                    <span class="stepper-value">{{ visitorCount() }}</span>
+                    <button
+                      type="button"
+                      class="stepper-btn"
+                      [disabled]="visitorCount() >= maxBookableVisitors()"
+                      (click)="visitorCount.set(visitorCount() + 1)"
+                      aria-label="Increase visitors"
+                    >
+                      +
+                    </button>
+                    <span class="stepper-hint">Max {{ maxBookableVisitors() }}</span>
+                  </div>
+
+                  @if (bookingError()) {
+                    <p class="booking-error-text" role="alert">{{ bookingError() }}</p>
+                  }
+
+                  <button
+                    type="button"
+                    class="sidebar-primary-btn book-visit-btn"
+                    [disabled]="isBookingAppointment() || !selectedSlotId()"
+                    (click)="bookVisit()"
+                  >
+                    {{ isBookingAppointment() ? 'Booking...' : 'Book a Visit (Free)' }}
+                  </button>
+                } @else {
+                  <p class="no-slots-text">No upcoming appointment slots available right now.</p>
+                }
+              </div>
             }
 
             <div class="sidebar-actions">
+              <a [href]="googleMapsUrl()" target="_blank" rel="noopener noreferrer" [class]="visitMode() === 'walk_in' ? 'sidebar-primary-btn' : 'sidebar-secondary-btn'">
+                Get Directions
+              </a>
               @if (l.phone) {
-                <a [href]="'tel:' + l.phone" class="sidebar-primary-btn">Call Business</a>
+                <a [href]="'tel:' + l.phone" class="sidebar-secondary-btn">Call Business</a>
               }
               @if (l.whatsapp_link) {
                 <a [href]="l.whatsapp_link" target="_blank" rel="noopener noreferrer" class="sidebar-secondary-btn">WhatsApp</a>
@@ -295,10 +399,6 @@
               @if (l.website_url) {
                 <a [href]="l.website_url" target="_blank" rel="noopener noreferrer" class="sidebar-secondary-btn">Visit Website</a>
               }
-
-              <a [href]="googleMapsUrl()" target="_blank" rel="noopener noreferrer" class="sidebar-primary-btn">
-                Get Directions
-              </a>
 
               <button type="button" class="sidebar-secondary-btn" (click)="toggleWishlist()">
                 {{ isSaved() ? 'Saved to Wishlist' : 'Save to Wishlist' }}

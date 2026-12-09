@@ -58,30 +58,8 @@
       <div><a routerLink="/provider/forgot-password">Forgot your password?</a></div>
     </article>
     <article class="card" aria-labelledby="provider-notifications-heading">
-      <div class="section-heading">
-        <div>
-          <h2 id="provider-notifications-heading">Notifications</h2>
-          <p>Review available provider notification channels.</p>
-        </div>
-        <span class="badge">Backend Unavailable</span>
-      </div>
-      <p>
-        Interactive notification preference switches are not yet enabled for provider accounts. Security and password recovery notices remain active.
-      </p>
-      <div class="field-grid">
-        @for (pref of [
-          { key: 'booking', label: 'Booking updates', desc: 'New booking requests, cancellations, and completion reminders.' },
-          { key: 'wallet', label: 'Wallet updates', desc: 'Top-up confirmations, commission deductions, and refunds.' },
-          { key: 'verification', label: 'Service verification updates', desc: 'Listing approval, evidence requests, and review decisions.' },
-          { key: 'community', label: 'Community activity', desc: 'Likes and comments on your provider community posts.' }
-        ]; track pref.key) {
-          <label class="metric">
-            <input type="checkbox" disabled aria-disabled="true" />
-            <span><strong>{{ pref.label }}</strong></span>
-            <small>{{ pref.desc }} (Unavailable)</small>
-          </label>
-        }
-      </div>
+      <h2 id="provider-notifications-heading">Notifications</h2>
+      <p>Security and password recovery notices remain active. Provider notification preferences are currently unavailable.</p>
     </article>
   }
 </section>

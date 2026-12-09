@@ -117,6 +117,8 @@ export class TravelerWishlist {
       : this.sections().flatMap((section) => section.items),
   );
 
+  readonly isReadySection = (section: Section): boolean => section.state === 'ready';
+
   readonly count = computed(() => new Set(this.items().map(listingKey)).size);
   readonly visible = computed(() => displayListings(this.items(), this.category(), this.search(), this.sort()));
   readonly missingSamples = computed(() =>

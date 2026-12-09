@@ -170,8 +170,45 @@ export class ArtisanWizard implements OnInit, OnDestroy {
   verificationNotes = '';
   uploadedEvidenceFiles: EvidenceFileResponse[] = [];
 
+  // Visit Mode, Opening Hours, Appointment Slots & Paid Listing Subscription
+  readonly weekdayOptions = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+  visitMode: 'appointment' | 'walk_in' | 'both' = 'walk_in';
+  openingDays: string[] = [];
+  openingTime = '';
+  closingTime = '';
+  visitorInstructions = '';
+  readonly isSavingVisitSettings = signal<boolean>(false);
+
+  readonly artisanSlots = signal<any[]>([]);
+  readonly showAddSlotForm = signal<boolean>(false);
+  readonly editingSlotId = signal<number | null>(null);
+  editSlotMaxVisitors = 5;
+  newSlotDate = '';
+  newSlotStartTime = '09:00';
+  newSlotEndTime = '11:00';
+  newSlotMaxVisitors = 5;
+  readonly isSavingSlot = signal<boolean>(false);
+
+  readonly subscriptionInfo = signal<any | null>(null);
+  readonly showPaymentModal = signal<boolean>(false);
+  confirmSubscriptionPayment = false;
+  readonly isPayingSubscription = signal<boolean>(false);
+  readonly subscriptionError = signal<string | null>(null);
+  readonly subscriptionSuccess = signal<string | null>(null);
+
   get availableDistricts(): string[] {
     return this.districtsMap[this.province] ?? [];
+  }
+
+  private resolveProvinceForDistrict(district: string): string | null {
+    const target = district.trim().toLowerCase();
+    if (!target) return null;
+    for (const [prov, districts] of Object.entries(this.districtsMap)) {
+      if (districts.some((d) => d.toLowerCase() === target)) {
+        return prov;
+      }
+    }
+    return null;
   }
 
   ngOnInit(): void {
@@ -182,6 +219,7 @@ export class ArtisanWizard implements OnInit, OnDestroy {
     if (idParam && Number.isFinite(Number(idParam))) {
       this.isEditMode.set(true);
       this.loadExistingListing(Number(idParam));
+      this.loadArtisanOperationalState(Number(idParam));
     } else if (this.isPreview()) {
       const sample = this.previewService.sampleListings.find((l) => l.listing.category === 'artisan');
       if (sample) {
@@ -673,8 +711,21 @@ export class ArtisanWizard implements OnInit, OnDestroy {
     this.verificationStatus.set(review.verification_status);
     this.title = l.title || '';
     this.description = l.description || '';
-    this.province = String(review.details?.['province'] || this.province);
-    this.district = l.district || this.district;
+    const loadedDistrict = (l.district || '').trim();
+    const explicitProvince = String(review.details?.['province'] || '').trim();
+    const resolvedByDistrict = loadedDistrict ? this.resolveProvinceForDistrict(loadedDistrict) : null;
+    if (
+      explicitProvince &&
+      this.provinces.includes(explicitProvince) &&
+      (!resolvedByDistrict || explicitProvince === resolvedByDistrict)
+    ) {
+      this.province = explicitProvince;
+    } else if (resolvedByDistrict) {
+      this.province = resolvedByDistrict;
+    }
+    if (loadedDistrict) {
+      this.district = loadedDistrict;
+    }
     this.locality = l.locality || '';
     this.address = String(review.details?.['address'] || '');
     this.latitude = l.latitude != null ? Number(l.latitude) : this.latitude;
@@ -842,7 +893,180 @@ export class ArtisanWizard implements OnInit, OnDestroy {
   private extractError(err: any, fallback: string): string {
     const detail = err?.error?.detail;
     if (typeof detail === 'string' && detail.trim()) return detail;
+    if (typeof detail?.message === 'string' && detail.message.trim()) return detail.message;
     if (Array.isArray(detail) && detail[0]?.msg) return String(detail[0].msg);
     return err?.message || fallback;
+  }
+
+  loadArtisanOperationalState(id: number): void {
+    if (!id || this.isPreview()) return;
+    this.providerService.getArtisanVisitSettings?.(id)?.subscribe({
+      next: (res) => {
+        if (res) {
+          this.visitMode = res.visit_mode || 'walk_in';
+          this.openingDays = Array.isArray(res.opening_days) ? res.opening_days : [];
+          this.openingTime = res.opening_time || '';
+          this.closingTime = res.closing_time || '';
+          this.visitorInstructions = res.visitor_instructions || '';
+        }
+      },
+      error: () => {},
+    });
+    this.providerService.getArtisanSlots?.(id)?.subscribe({
+      next: (slots) => this.artisanSlots.set(Array.isArray(slots) ? slots : []),
+      error: () => {},
+    });
+    this.providerService.getArtisanSubscription?.(id)?.subscribe({
+      next: (sub) => this.subscriptionInfo.set(sub),
+      error: () => {},
+    });
+  }
+
+  toggleOpeningDay(day: string): void {
+    if (this.openingDays.includes(day)) {
+      this.openingDays = this.openingDays.filter((d) => d !== day);
+    } else {
+      this.openingDays = [...this.openingDays, day];
+    }
+  }
+
+  saveVisitSettings(): void {
+    const id = this.listingId();
+    if (!id || this.isPreview()) return;
+    this.isSavingVisitSettings.set(true);
+    this.errorBanner.set(null);
+    this.providerService
+      .updateArtisanVisitSettings(id, {
+        visit_mode: this.visitMode,
+        opening_days: this.openingDays.length ? this.openingDays : null,
+        opening_time: this.openingTime.trim() || null,
+        closing_time: this.closingTime.trim() || null,
+        visitor_instructions: this.visitorInstructions.trim() || null,
+      })
+      .subscribe({
+        next: () => {
+          this.isSavingVisitSettings.set(false);
+          this.successMessage.set('Visit settings saved.');
+          this.loadArtisanOperationalState(id);
+        },
+        error: (err) => {
+          this.isSavingVisitSettings.set(false);
+          this.errorBanner.set(this.extractError(err, 'Failed to save visit settings.'));
+        },
+      });
+  }
+
+  addArtisanSlot(): void {
+    const id = this.listingId();
+    if (!id || !this.newSlotDate || !this.newSlotStartTime || !this.newSlotEndTime) {
+      this.errorBanner.set('Please select a date, start time, and end time for the slot.');
+      return;
+    }
+    this.isSavingSlot.set(true);
+    this.errorBanner.set(null);
+    this.providerService
+      .createArtisanSlot(id, {
+        slot_date: this.newSlotDate,
+        start_time: this.newSlotStartTime,
+        end_time: this.newSlotEndTime,
+        max_visitors: Number(this.newSlotMaxVisitors) || 1,
+        is_open: true,
+      })
+      .subscribe({
+        next: () => {
+          this.isSavingSlot.set(false);
+          this.showAddSlotForm.set(false);
+          this.successMessage.set('Appointment slot added.');
+          this.loadArtisanOperationalState(id);
+        },
+        error: (err) => {
+          this.isSavingSlot.set(false);
+          this.errorBanner.set(this.extractError(err, 'Failed to add appointment slot.'));
+        },
+      });
+  }
+
+  startEditSlot(slot: any): void {
+    this.editingSlotId.set(slot.id);
+    this.editSlotMaxVisitors = Number(slot.max_visitors) || 1;
+  }
+
+  cancelEditSlot(): void {
+    this.editingSlotId.set(null);
+  }
+
+  saveEditSlot(slot: any): void {
+    const id = this.listingId();
+    if (!id) return;
+    this.providerService
+      .updateArtisanSlot(id, slot.id, { max_visitors: Number(this.editSlotMaxVisitors) || 1 })
+      .subscribe({
+        next: () => {
+          this.editingSlotId.set(null);
+          this.successMessage.set('Slot capacity updated.');
+          this.loadArtisanOperationalState(id);
+        },
+        error: (err) => this.errorBanner.set(this.extractError(err, 'Failed to update slot.')),
+      });
+  }
+
+  toggleArtisanSlot(slot: any): void {
+    const id = this.listingId();
+    if (!id) return;
+    this.providerService.updateArtisanSlot(id, slot.id, { is_open: !slot.is_open }).subscribe({
+      next: () => this.loadArtisanOperationalState(id),
+      error: (err) => this.errorBanner.set(this.extractError(err, 'Failed to update slot.')),
+    });
+  }
+
+  deleteArtisanSlot(slot: any): void {
+    const id = this.listingId();
+    if (!id) return;
+    this.providerService.deleteArtisanSlot(id, slot.id).subscribe({
+      next: () => this.loadArtisanOperationalState(id),
+      error: (err) => this.errorBanner.set(this.extractError(err, 'Cannot delete slot.')),
+    });
+  }
+
+  openPaymentModal(): void {
+    this.subscriptionError.set(null);
+    this.subscriptionSuccess.set(null);
+    this.confirmSubscriptionPayment = false;
+    this.showPaymentModal.set(true);
+  }
+
+  closePaymentModal(): void {
+    if (!this.isPayingSubscription()) {
+      this.showPaymentModal.set(false);
+    }
+  }
+
+  payArtisanSubscription(): void {
+    const id = this.listingId();
+    if (!id || !this.confirmSubscriptionPayment) {
+      this.subscriptionError.set('Please confirm the LKR 500 wallet payment before proceeding.');
+      return;
+    }
+    this.isPayingSubscription.set(true);
+    this.subscriptionError.set(null);
+    this.subscriptionSuccess.set(null);
+    const requestKey =
+      typeof crypto !== 'undefined' && crypto.randomUUID
+        ? crypto.randomUUID()
+        : `${Date.now()}-0000-4000-8000-000000000000`;
+    this.providerService.payArtisanSubscription(id, true, requestKey).subscribe({
+      next: (sub) => {
+        this.isPayingSubscription.set(false);
+        this.subscriptionInfo.set(sub);
+        this.confirmSubscriptionPayment = false;
+        this.showPaymentModal.set(false);
+        this.subscriptionSuccess.set('Listing subscription activated / renewed for 30 days!');
+        this.successMessage.set('Listing subscription activated / renewed for 30 days!');
+      },
+      error: (err) => {
+        this.isPayingSubscription.set(false);
+        this.subscriptionError.set(this.extractError(err, 'Subscription payment failed.'));
+      },
+    });
   }
 }

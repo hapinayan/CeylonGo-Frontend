@@ -274,8 +274,16 @@ export class ProviderBookings implements OnInit {
     return Math.max(1, Math.ceil((end - start) / 86_400_000));
   }
 
+  isArtisanBooking(booking: HomestayBookingDetails): boolean {
+    return this.listingsMap()[booking.listing_id]?.listing.category === 'artisan';
+  }
+
+  isFreeArtisanAppointment(booking: HomestayBookingDetails): boolean {
+    return this.isArtisanBooking(booking) && Number(booking.total_amount) === 0;
+  }
+
   isSlotScheduledBooking(booking: HomestayBookingDetails): boolean {
-    return this.isAdventureBooking(booking) || this.isGuideBooking(booking);
+    return this.isAdventureBooking(booking) || this.isGuideBooking(booking) || this.isArtisanBooking(booking);
   }
 
   supportsCompletionOrCancellation(booking: HomestayBookingDetails): boolean {
@@ -386,7 +394,7 @@ export class ProviderBookings implements OnInit {
   paymentStatusLabel(booking: HomestayBookingDetails): string {
     const status = this.paymentStatusValue(booking);
     if (status === 'unpaid') return 'Unpaid';
-    if (status === 'not_recorded') return 'No payment recorded';
+    if (status === 'not_recorded') return this.isFreeArtisanAppointment(booking) ? 'Not applicable' : 'No payment recorded';
     if (
       status === 'paid' ||
       status === 'completed' ||

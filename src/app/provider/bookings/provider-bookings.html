@@ -14,7 +14,7 @@
           <span class="badge">Preview Mode · Sample Data</span>
         }
       </div>
-      <h1 class="page-title">Provider Booking Management</h1>
+      <h1 class="page-title">Bookings</h1>
       <p class="page-subtitle">
         Review incoming reservation requests, participant schedules, traveler contacts, wallet commission checks, and payment statuses.
       </p>
@@ -95,6 +95,7 @@
         <option value="homestay">Homestays</option>
         <option value="adventure">Adventure &amp; Activities</option>
         <option value="guide">Tour Guides</option>
+        <option value="artisan">Artisans</option>
         <option value="rentals">Rentals (Bikes &amp; Bicycles)</option>
         <option value="bike">Motorbikes &amp; Scooters</option>
         <option value="bicycle">Bicycles</option>
@@ -157,7 +158,7 @@
     </div>
   } @else {
     <div class="bookings-table-card">
-      <div class="table-responsive">
+      <div class="table-responsive" tabindex="0" aria-label="Reservations">
         <table class="data-table">
           <thead>
             <tr>
@@ -175,7 +176,7 @@
           <tbody>
             @for (b of filteredBookings(); track b.id) {
               <tr>
-                <td class="font-mono">
+                <td data-label="Reference" class="font-mono">
                   <div class="ref-stack">
                     <span>#{{ b.id }}</span>
                     @if (b.booking_reference) {
@@ -183,10 +184,12 @@
                     }
                   </div>
                 </td>
-                <td>
+                <td data-label="Service">
                   <div class="listing-cell">
                     <span class="l-title">{{ listingTitle(b) }}</span>
-                    @if (isGuideBooking(b)) {
+                    @if (isArtisanBooking(b)) {
+                      <span class="l-room">Artisan appointment</span>
+                    } @else if (isGuideBooking(b)) {
                       <span class="l-room">Tour Package: {{ guidePackageLabel(b) }}</span>
                     } @else if (isRentalBooking(b)) {
                       <span class="l-room">Bike / Bicycle Rental · {{ rentalDurationDays(b) }} day(s)</span>
@@ -199,7 +202,7 @@
                     }
                   </div>
                 </td>
-                <td>
+                <td data-label="Traveler">
                   <div class="traveler-cell">
                     @if (b.traveler_contact) {
                       <span class="t-name">{{ b.traveler_contact.full_name }}</span>
@@ -213,7 +216,7 @@
                     }
                   </div>
                 </td>
-                <td>
+                <td data-label="Schedule">
                   <div class="dates-cell">
                     @if (isSlotScheduledBooking(b)) {
                       <span class="d-range">{{ formatAdventureSchedule(b) }}</span>
@@ -224,7 +227,7 @@
                     }
                   </div>
                 </td>
-                <td>
+                <td data-label="Guests or quantity">
                   {{ b.quantity }}
                   @if (isSlotScheduledBooking(b)) {
                     <span class="qty-unit">pax</span>
@@ -232,8 +235,11 @@
                     <span class="qty-unit">{{ b.quantity === 1 ? 'vehicle' : 'vehicles' }}</span>
                   }
                 </td>
-                <td class="font-semibold text-blue">{{ b.currency }} {{ b.total_amount | number:'1.2-2' }}</td>
-                <td>
+                <td data-label="Total amount" class="font-semibold text-blue">
+                  @if (isFreeArtisanAppointment(b)) { Free appointment }
+                  @else { {{ b.currency }} {{ b.total_amount | number:'1.2-2' }} }
+                </td>
+                <td data-label="Payment">
                   <div class="payment-cell">
                     <span class="payment-badge" [class]="paymentStatusValue(b)">
                       {{ paymentStatusLabel(b) }}
@@ -243,12 +249,12 @@
                     }
                   </div>
                 </td>
-                <td>
+                <td data-label="Booking status">
                   <span class="status-badge" [class]="b.status">
                     {{ b.status | titlecase }}
                   </span>
                 </td>
-                <td>
+                <td data-label="Actions">
                   <div class="action-btn-group">
                     <button type="button" class="btn-view-details" [disabled]="detailsLoading()" (click)="showDetails(b.id)">View details</button>
                     @if (b.status === 'pending') {
@@ -313,7 +319,10 @@
         <p>{{ traveler.full_name }} &middot; {{ traveler.email }} @if (traveler.phone) { &middot; {{ traveler.phone }} }</p>
       }
       <p>{{ formatSriLankaDateTime(detail.starts_at) }} &rarr; {{ formatSriLankaDateTime(detail.ends_at) }}</p>
-      <p>Quantity {{ detail.quantity }} &middot; {{ formatAmount(detail.total_amount) }}</p>
+      <p>Quantity {{ detail.quantity }} &middot;
+        @if (isFreeArtisanAppointment(detail)) { Free appointment }
+        @else { {{ formatAmount(detail.total_amount) }} }
+      </p>
       <p>Booking: {{ detail.status | titlecase }}</p>
       <p>Payment: {{ paymentStatusLabel(detail) }} @if (paymentMethodLabel(detail)) { &middot; {{ paymentMethodLabel(detail) }} }</p>
       @if (detail.status === 'pending') {

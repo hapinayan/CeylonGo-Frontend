@@ -55,9 +55,6 @@ const MAX_AVATAR_BYTES = 5 * 1024 * 1024;
         <button type="button" class="btn-outline" (click)="refreshAll()" [disabled]="isLoading()">
           {{ isLoading() ? 'Refreshing...' : 'Refresh' }}
         </button>
-        <button type="button" class="btn-primary" (click)="toggleEdit()" [disabled]="isLoading() || !profile()">
-          {{ isEditing() ? 'Close Editor' : 'Edit Profile' }}
-        </button>
       </app-account-page-header>
 
       @if (isLoading() && !profile()) {
@@ -75,39 +72,28 @@ const MAX_AVATAR_BYTES = 5 * 1024 * 1024;
           </div>
         }
 
-        <section class="account-card profile-hero-card" aria-label="Traveler Profile Information">
+        <section class="profile-hero-card" aria-label="Traveler profile">
+          <div class="profile-cover" aria-hidden="true"></div>
           <div class="hero-top">
-            <div class="avatar-upload-block">
+            <div class="profile-avatar-wrap">
               <app-account-profile-avatar
                 [fullName]="user.full_name"
                 [photoUrl]="displayedAvatarUrl()"
                 size="lg"
               />
-              <div class="avatar-controls">
-                <label class="btn-outline-sm file-trigger" [class.disabled]="isAvatarBusy()">
+                <label class="camera-trigger file-trigger" [class.disabled]="isAvatarBusy()">
                   <input
                     type="file"
+                    [attr.aria-label]="hasRemoteAvatar() ? 'Replace profile photo' : 'Upload profile photo'"
                     accept="image/jpeg,image/png,image/webp"
                     (change)="onAvatarFileSelected($event)"
                     [disabled]="isAvatarBusy()"
                   />
-                  <span>{{ isAvatarBusy() ? 'Uploading...' : (hasRemoteAvatar() ? 'Replace Photo' : 'Upload Photo') }}</span>
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+                    <path d="M4 7h4l2-3h4l2 3h4v12H4z"/><circle cx="12" cy="13" r="3"/>
+                  </svg>
                 </label>
 
-                @if (previewObjectUrl() && !isAvatarBusy()) {
-                  <button type="button" class="btn-primary-sm" (click)="uploadPendingAvatar()">
-                    Save Photo
-                  </button>
-                  <button type="button" class="btn-ghost-sm" (click)="clearPendingAvatar()">
-                    Discard
-                  </button>
-                } @else if (hasRemoteAvatar() && !isAvatarBusy()) {
-                  <button type="button" class="btn-danger-sm" (click)="deleteAvatarDialogOpen.set(true)">
-                    Remove Photo
-                  </button>
-                }
-                <small class="avatar-hint">JPEG, PNG, or WebP up to 5 MB.</small>
-              </div>
             </div>
 
             <div class="hero-identity">
@@ -125,14 +111,40 @@ const MAX_AVATAR_BYTES = 5 * 1024 * 1024;
                 <span class="role-chip">{{ authMethodLabel() }}</span>
               </div>
             </div>
+            <button type="button" class="btn-primary profile-edit" (click)="toggleEdit()" [disabled]="isLoading()">
+              {{ isEditing() ? 'Close Editor' : 'Edit Profile' }}
+            </button>
           </div>
-
+          <div class="avatar-controls">
+                @if (pendingAvatarFile() && !isAvatarBusy()) {
+                  <button type="button" class="btn-primary-sm" (click)="uploadPendingAvatar()">
+                    Save Photo
+                  </button>
+                  <button type="button" class="btn-ghost-sm" (click)="clearPendingAvatar()">
+                    Discard
+                  </button>
+                } @else if (hasRemoteAvatar() && !isAvatarBusy()) {
+                  <button type="button" class="btn-danger-sm" (click)="deleteAvatarDialogOpen.set(true)">
+                    Remove Photo
+                  </button>
+                }
+                <small class="avatar-hint">{{ isAvatarBusy() ? 'Uploading...' : 'JPEG, PNG, or WebP up to 5 MB.' }}</small>
+              </div>
           @if (avatarFeedback(); as afb) {
             <div class="feedback-banner" [class.error]="afb.kind === 'error'" role="status">
               {{ afb.message }}
             </div>
           }
 
+          @if (!isEditing() && saveFeedback(); as feedback) {
+            <div class="feedback-banner" [class.error]="feedback.kind === 'error'" role="status">{{ feedback.message }}</div>
+          }
+        </section>
+
+        <section class="account-card" aria-labelledby="personal-info-heading">
+          <div class="card-head">
+            <h3 id="personal-info-heading">Personal Information</h3>
+          </div>
           <dl class="info-grid">
             <div class="info-item">
               <dt>Full Name</dt>
@@ -156,7 +168,7 @@ const MAX_AVATAR_BYTES = 5 * 1024 * 1024;
             </div>
             <div class="info-item">
               <dt>Member Since</dt>
-              <dd>{{ user.created_at ? (user.created_at | date: 'd MMM yyyy') : 'Verified Member' }}</dd>
+              <dd>{{ user.created_at ? (user.created_at | date: 'd MMM yyyy') : 'Unavailable' }}</dd>
             </div>
           </dl>
         </section>
@@ -250,7 +262,7 @@ const MAX_AVATAR_BYTES = 5 * 1024 * 1024;
           <div class="card-head">
             <div>
               <h3 id="prefs-heading">Travel Preferences</h3>
-              <p>Customize destinations, interests, stay types, transport, and budget preferences in CeylonGoDB.</p>
+              <p>Choose the destinations and experiences that interest you.</p>
             </div>
             <a routerLink="/ai-planner" class="btn-outline-link">
               <app-experience-icon name="sparkles" />
@@ -320,6 +332,7 @@ const MAX_AVATAR_BYTES = 5 * 1024 * 1024;
                       type="button"
                       class="chip selectable"
                       [class.selected]="selectedInterests().includes(opt.value)"
+                        [attr.aria-pressed]="selectedInterests().includes(opt.value)"
                       (click)="toggleInterest(opt.value)"
                       [disabled]="isSavingPrefs()"
                     >
@@ -338,6 +351,7 @@ const MAX_AVATAR_BYTES = 5 * 1024 * 1024;
                         type="button"
                         class="chip selectable"
                         [class.selected]="selectedAccommodations().includes(opt.value)"
+                        [attr.aria-pressed]="selectedAccommodations().includes(opt.value)"
                         (click)="toggleAccommodation(opt.value)"
                         [disabled]="isSavingPrefs()"
                       >
@@ -355,6 +369,7 @@ const MAX_AVATAR_BYTES = 5 * 1024 * 1024;
                         type="button"
                         class="chip selectable"
                         [class.selected]="selectedTransports().includes(opt.value)"
+                        [attr.aria-pressed]="selectedTransports().includes(opt.value)"
                         (click)="toggleTransport(opt.value)"
                         [disabled]="isSavingPrefs()"
                       >
@@ -841,6 +856,58 @@ const MAX_AVATAR_BYTES = 5 * 1024 * 1024;
       .pref-three-col {
         grid-template-columns: 1fr;
       }
+    }
+
+    .profile-hero-card {
+      background: #fff;
+      border: 1px solid #e2e8f0;
+      border-radius: 16px;
+      box-shadow: 0 2px 6px #082b5c0a;
+    }
+    .profile-cover {
+      height: clamp(116px, 18cqw, 205px);
+      border-radius: 15px 15px 0 0;
+      background: #082b5c url('/images/home-hero/lagoon.webp') center 55% / cover no-repeat;
+    }
+    .profile-hero-card .hero-top {
+      align-items: flex-start;
+      gap: .85rem;
+      padding: 1rem 1.25rem .55rem;
+      margin: 0;
+    }
+    .profile-avatar-wrap {
+      position: relative;
+      flex: 0 0 auto;
+      margin-top: -3rem;
+      border-radius: 50%;
+      border: 4px solid #fff;
+      background: #fff;
+    }
+    .camera-trigger {
+      position: absolute;
+      right: -2px;
+      bottom: -2px;
+      display: grid;
+      place-items: center;
+      width: 32px;
+      height: 32px;
+      border: 2px solid #fff;
+      border-radius: 50%;
+      background: #0066ff;
+      color: #fff;
+      cursor: pointer;
+    }
+    .camera-trigger:focus-within { outline: 2px solid #082b5c; }
+    .hero-identity { min-width: 0; overflow-wrap: anywhere; flex: 1; }
+    .profile-edit { margin-inline-start: auto; }
+    .profile-hero-card .avatar-controls { padding: 0 1.25rem .85rem; flex-flow: row wrap; align-items: center; }
+    .profile-hero-card .feedback-banner { margin: 0 1.25rem 1rem; }
+    .info-item { min-width: 0; overflow-wrap: anywhere; }
+    .chip.selectable { border-radius: 8px; }
+    @container traveler-account (max-width: 540px) {
+      .profile-hero-card .hero-top { flex-wrap: wrap; padding-inline: .85rem; }
+      .profile-edit { margin-inline-start: 0; }
+      .profile-hero-card .avatar-controls { padding-inline: .85rem; }
     }
   `],
 })

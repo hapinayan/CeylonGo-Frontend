@@ -32,7 +32,7 @@ type NotificationFilter = 'all' | 'unread' | TravelerNotificationCategory;
     <app-traveler-account-layout active="notifications" contentLabel="Notifications">
       <app-account-page-header
         title="Notifications"
-        description="Stay updated with your bookings and travel activities."
+        description="Stay updated with your bookings, payments and activities."
         headingId="notifications-heading"
       >
         <button
@@ -57,7 +57,7 @@ type NotificationFilter = 'all' | 'unread' | TravelerNotificationCategory;
       </app-account-page-header>
 
       <div class="filters-card">
-        <div class="filter-pills" role="tablist" aria-label="Notification category filters">
+        <div class="filter-pills" role="group" aria-label="Notification category filters">
           @for (tab of filterTabs; track tab.key) {
             <button
               type="button"
@@ -104,7 +104,7 @@ type NotificationFilter = 'all' | 'unread' | TravelerNotificationCategory;
               <div class="notif-list">
                 @for (item of group.items; track item.id) {
                   <article class="notif-card" [class.unread]="!item.is_read">
-                    <div class="notif-icon" aria-hidden="true">
+                    <div class="notif-icon" [attr.data-tone]="notificationTone(item)" aria-hidden="true">
                       <app-experience-icon [name]="iconForCategory(item.category)" />
                     </div>
                     <div class="notif-body">
@@ -115,7 +115,7 @@ type NotificationFilter = 'all' | 'unread' | TravelerNotificationCategory;
                         }
                       </div>
                       <p>{{ item.message }}</p>
-                      <span class="notif-time">{{ item.created_at | date: 'd MMM yyyy, h:mm a' }}</span>
+                      <span class="notif-time">{{ notificationTimestamp(item.created_at) | date: 'd MMM yyyy, h:mm a' : '+0530' }}</span>
                     </div>
                     <div class="notif-actions">
                       @if (routeFor(item); as target) {
@@ -356,6 +356,14 @@ type NotificationFilter = 'all' | 'unread' | TravelerNotificationCategory;
         flex-direction: column;
       }
     }
+
+    .notif-icon[data-tone='positive'] { background: #dcfce7; color: #166534; }
+    .notif-icon[data-tone='negative'] { background: #fee2e2; color: #991b1b; }
+    .notif-icon[data-tone='payment'] { background: #fef3c7; color: #92400e; }
+    .notif-icon[data-tone='review'] { background: #fef9c3; color: #854d0e; }
+    .notif-card { box-shadow: 0 1px 4px #082b5c09; }
+    .notif-body { min-width: 0; overflow-wrap: anywhere; }
+    .group-heading { padding: 0 .15rem; }
   `],
 })
 export class TravelerNotificationsComponent implements OnInit {
@@ -376,18 +384,19 @@ export class TravelerNotificationsComponent implements OnInit {
 
   readonly groupedItems = computed(() => {
     const items = this.notificationsService.notifications();
-    const now = new Date();
-    const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
-    const startOfYesterday = startOfToday - 86_400_000;
+    const dayLength = 86_400_000;
+    const colomboOffset = 330 * 60_000;
+    const dayKey = (timestamp: number) => Math.floor((timestamp + colomboOffset) / dayLength);
+    const todayKey = dayKey(Date.now());
 
     const today: TravelerNotificationItem[] = [];
     const yesterday: TravelerNotificationItem[] = [];
     const earlier: TravelerNotificationItem[] = [];
 
     for (const item of items) {
-      const ts = Date.parse(item.created_at);
-      if (Number.isFinite(ts) && ts >= startOfToday) today.push(item);
-      else if (Number.isFinite(ts) && ts >= startOfYesterday) yesterday.push(item);
+      const day = dayKey(Date.parse(this.notificationTimestamp(item.created_at)));
+      if (day === todayKey) today.push(item);
+      else if (day === todayKey - 1) yesterday.push(item);
       else earlier.push(item);
     }
 
@@ -459,6 +468,18 @@ export class TravelerNotificationsComponent implements OnInit {
       this.notificationsService.markAsRead(item.id).subscribe({ error: () => {} });
     }
     void this.router.navigate(route);
+  }
+
+  notificationTimestamp(value: string): string {
+    // SQL Server stores notification timestamps as UTC without an offset.
+    return /(?:z|[+-]\d{2}:?\d{2})$/i.test(value) ? value : value + 'Z';
+  }
+
+  notificationTone(item: TravelerNotificationItem): string {
+    if (/cancel|reject/i.test(item.notification_type)) return 'negative';
+    if (/confirm|approv/i.test(item.notification_type)) return 'positive';
+    if (/review/i.test(item.notification_type)) return 'review';
+    return item.category === 'payment' ? 'payment' : 'general';
   }
 
   iconForCategory(category: TravelerNotificationCategory): string {

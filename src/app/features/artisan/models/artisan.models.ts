@@ -8,6 +8,35 @@
  * - ArtisanWishlistItemResponse, ArtisanWishlistPagination, ArtisanWishlistCheckResponse
  */
 
+export type ArtisanVisitMode = 'appointment' | 'walk_in' | 'both';
+
+export interface ArtisanSlot {
+  id: number;
+  listing_id: number;
+  slot_date: string;
+  start_time: string;
+  end_time: string;
+  starts_at: string;
+  ends_at: string;
+  max_visitors: number;
+  booked_visitors: number;
+  remaining_visitors: number;
+  is_open: boolean;
+  has_bookings?: boolean;
+}
+
+export interface ArtisanAppointmentResponse {
+  id: number;
+  listing_id: number;
+  booking_reference?: string | null;
+  starts_at: string;
+  ends_at: string;
+  quantity: number;
+  total_amount: number;
+  currency: string;
+  status: string;
+}
+
 export interface ArtisanListingSummary {
   id: number;
   provider_profile_id: number;
@@ -28,6 +57,11 @@ export interface ArtisanListingSummary {
   approval_status: string;
   average_rating: number | null;
   total_reviews: number;
+  visit_mode?: ArtisanVisitMode;
+  opening_days?: string[] | null;
+  opening_time?: string | null;
+  closing_time?: string | null;
+  visitor_instructions?: string | null;
   distance_km?: number | null;
 }
 
@@ -85,6 +119,11 @@ export interface ArtisanListingResponse {
   provider_business_name?: string | null;
   average_rating: number | null;
   total_reviews: number;
+  visit_mode?: ArtisanVisitMode;
+  opening_days?: string[] | null;
+  opening_time?: string | null;
+  closing_time?: string | null;
+  visitor_instructions?: string | null;
   distance_km?: number | null;
   whatsapp_link?: string | null;
   images: ArtisanBusinessImage[];

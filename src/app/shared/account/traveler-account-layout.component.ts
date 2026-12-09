@@ -36,18 +36,20 @@ import {
   `,
   styles: [`
     .traveler-account-page {
-      background: #ffffff;
+      background: #f5f7fa;
+      color: #041d40;
+      font-family: var(--cg-font, Inter, sans-serif);
       width: 100%;
     }
 
     .traveler-account-shell {
       width: 100%;
-      max-width: none;
-      margin: 0;
-      padding: 24px var(--cg-page-padding, 32px) 56px;
+      max-width: 1440px;
+      margin-inline: auto;
+      padding: clamp(16px, 2.6vw, 36px) clamp(16px, 3.3vw, 48px) 56px;
       display: grid;
-      grid-template-columns: 256px minmax(0, 1fr);
-      gap: 24px;
+      grid-template-columns: 232px minmax(0, 1fr);
+      gap: clamp(18px, 2.4vw, 32px);
       align-items: start;
       box-sizing: border-box;
     }
@@ -63,19 +65,13 @@ import {
       min-width: 0;
       display: flex;
       flex-direction: column;
-      gap: 1.15rem;
+      gap: 1rem;
+      container: traveler-account / inline-size;
     }
 
-    @media (max-width: 1080px) {
+    @media (max-width: 900px) {
       .traveler-account-shell {
-        grid-template-columns: 224px minmax(0, 1fr);
-        gap: 20px;
-      }
-    }
-
-    @media (max-width: 960px) {
-      .traveler-account-shell {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
         padding: 16px var(--cg-page-padding, 16px) 42px;
         gap: 16px;
       }

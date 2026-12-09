@@ -3,10 +3,10 @@ export type WishlistKind = (typeof wishlistKinds)[number];
 
 export const wishlistLabels = {
   homestay: 'Homestays',
-  eco: 'Activities',
+  eco: 'Adventures & Experiences',
   guide: 'Tour Guides',
-  rental: 'Rentals',
-  artisan: 'Artisans',
+  rental: 'Bike & Bicycle Rentals',
+  artisan: 'Local Artisans',
 } satisfies Record<WishlistKind, string>;
 
 export interface SavedListing {
@@ -19,6 +19,7 @@ export interface SavedListing {
   price?: number | null;
   currency?: string;
   unit?: string;
+  visitMode?: 'appointment' | 'walk_in' | 'both';
   rating?: number | null;
   reviews?: number;
   detail?: readonly (string | number)[];

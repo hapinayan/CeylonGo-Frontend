@@ -1,3 +1,5 @@
+@use '../../styles/portal';
+
 .availability-shell {
   max-width: 1120px;
   margin: 0 auto;
@@ -307,3 +309,6 @@
     grid-template-columns: 1fr;
   }
 }
+
+@include portal.page('.availability-shell', '.page-header');
+.card-panel { @include portal.card; }

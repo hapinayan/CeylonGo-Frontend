@@ -219,4 +219,14 @@ describe('HomestayDetail Component', () => {
       })
     );
   });
+
+  it('hides bathroom statistic when bathrooms count is null instead of showing 0 Bath', () => {
+    const base = component.homestay()!;
+    component.homestay.set({ ...base, bathrooms: null });
+    fixture.detectChanges();
+
+    const text = (fixture.nativeElement as HTMLElement).textContent || '';
+    expect(text).not.toContain('0 Bath');
+    expect(text).not.toContain('Bath');
+  });
 });

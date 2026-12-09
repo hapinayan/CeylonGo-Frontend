@@ -137,7 +137,7 @@ describe('Provider account workspace', () => {
     const layout = TestBed.createComponent(ProviderLayout).componentInstance;
     expect(layout.navItems.map((item) => item.route)).toEqual([
       '/provider/dashboard', '/provider/profile', '/provider/listings', '/provider/services/new',
-      '/provider/availability', '/provider/bookings', '/provider/wallet', '/provider/community',
+      '/provider/availability', '/provider/bookings', '/provider/reviews', '/provider/wallet', '/provider/community',
       '/provider/settings', '/provider/help',
     ]);
   });
@@ -151,11 +151,8 @@ describe('Provider account workspace', () => {
     settingsFix.detectChanges();
     const settingsText = settingsFix.nativeElement.textContent as string;
     expect(settingsText).toContain('Notifications');
-    expect(settingsText).toContain('Booking updates');
-    expect(settingsText).toContain('Wallet updates');
-    expect(settingsText).toContain('Service verification updates');
-    expect(settingsText).toContain('Community activity');
-    expect(settingsText).toContain('Backend Unavailable');
+    expect(settingsText).toContain('Provider notification preferences are currently unavailable');
+    expect(settingsFix.nativeElement.querySelector('input[type=checkbox]')).toBeNull();
 
     const { ProviderAvailabilityPage, ProviderHelpPage } = await import('./provider-guidance');
     const availFix = TestBed.createComponent(ProviderAvailabilityPage);

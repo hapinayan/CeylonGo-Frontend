@@ -97,7 +97,7 @@ const RATING_LABELS: Record<number, string> = {
             }
 
             <div class="modal-actions">
-              @if (existingReview() && existingReview()!.status === 'published') {
+              @if (existingReview() && existingReview()!.status === 'published' && allowWithdraw()) {
                 <button
                   type="button"
                   class="danger-outline-btn"
@@ -347,6 +347,7 @@ export class ReviewFormModalComponent {
 
   readonly closed = output<void>();
   readonly saved = output<TravelerReviewItem>();
+  readonly allowWithdraw = input(true);
   readonly withdrawn = output<TravelerReviewItem>();
 
   readonly rating = signal(0);

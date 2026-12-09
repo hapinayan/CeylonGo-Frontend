@@ -122,6 +122,7 @@ describe('Traveler Wishlist', () => {
         district: 'Vavuniya',
         city: 'Vavuniya',
         price: 2200,
+        visit_mode: 'appointment',
         currency: 'LKR',
         cover_image_url: '/api/v1/listings/121/photos/120',
         approval_status: 'approved',
@@ -130,7 +131,8 @@ describe('Traveler Wishlist', () => {
         total_reviews: 0,
       },
     });
-    expect(mappedArtisan).toMatchObject({ kind: 'artisan', id: 121, title: 'Vavuniya Clay Studio', price: 2200, detail: ['/artisans', 121] });
+    expect(mappedArtisan.price).toBeUndefined();
+    expect(mappedArtisan).toMatchObject({ kind: 'artisan', id: 121, title: 'Vavuniya Clay Studio', visitMode: 'appointment', detail: ['/artisans', 121] });
   });
 
   it('uses cursor pagination on /homestays/wishlist and removes items via MVP wishlist endpoints', () => {
@@ -187,12 +189,14 @@ describe('Traveler Wishlist', () => {
       .find(node => node.textContent?.includes(label))!;
     expect(harness.routeNativeElement!.textContent).toContain(stay.title);
     expect(harness.routeNativeElement!.textContent).toContain(guide.title);
-    find('Retry Rentals').click();
+    find('Retry Bike & Bicycle Rentals').click();
     harness.detectChanges();
     expect(harness.routeNativeElement!.textContent).toContain(rental.title);
     expect(api.list.mock.calls.filter(([kind]) => kind === 'rental')).toHaveLength(2);
-    find('Remove').click();
-    find('Remove').click();
+    const removeButton = harness.routeNativeElement!.querySelector<HTMLButtonElement>('.heart-remove-btn')!;
+    expect(removeButton.getAttribute('aria-label')).toContain('Remove');
+    removeButton.click();
+    removeButton.click();
     expect(api.remove).toHaveBeenCalledTimes(1);
     remove.next();
     expect(api.list.mock.calls.filter(([kind]) => kind === 'homestay')).toHaveLength(2);

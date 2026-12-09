@@ -15,9 +15,9 @@ export const bookingExamples: TravelerBooking[] = examples.map(([service, title,
   service, id: 1, reference: 'SAMPLE-' + year + '-' + (index + 1), title, location, image, amount, status, start: date(start), end: date(end), currency: 'LKR',
   paymentStatus: index === 2 ? 'paid' : 'unpaid',
   datesLabel: ({ homestay: 'Check-in and check-out', activity: 'Activity date', eco: 'Experience schedule',
-    guide: 'Guide schedule', rental: 'Pickup and return' })[service],
+    guide: 'Guide schedule', rental: 'Pickup and return', artisan: 'Appointment schedule' })[service],
   quantityLabel: ({ homestay: 'Guests', activity: 'Participants', eco: 'Participants', guide: 'Party size',
-    rental: 'Vehicles' })[service],
+    rental: 'Vehicles', artisan: 'Visitors' })[service],
   quantity: service === 'rental' ? '1 vehicle' : '2 travelers',
 }));
 

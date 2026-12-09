@@ -336,7 +336,7 @@ export class HomestayService {
       max_guests: maxCapacity,
       bedrooms: units.length,
       beds: units.length,
-      bathrooms: 0,
+      bathrooms: (item as { bathrooms?: number | null }).bathrooms ?? null,
       rating: 0, // Not fabricated
       review_count: 0, // Not fabricated
       is_verified: item.approval_status === 'approved',

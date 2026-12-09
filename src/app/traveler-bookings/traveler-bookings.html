@@ -13,7 +13,7 @@
   } @else {
     <app-account-page-header
       title="My Bookings"
-      description="View and manage your travel bookings."
+      description="Track and manage your bookings."
       headingId="booking-heading"
     />
   }
@@ -127,6 +127,7 @@
                 <dt>Booking Status</dt>
                 <dd><app-account-status-badge [status]="b.status" /></dd>
               </div>
+              @if (!isFreeAppointment(b)) {
               <div>
                 <dt>Payment Status</dt>
                 <dd><app-account-status-badge [status]="b.paymentStatus || 'unpaid'" /></dd>
@@ -137,9 +138,13 @@
                   <dd class="cap">{{ label(b.paymentMethod) }}</dd>
                 </div>
               }
+              }
               <div class="total-row">
                 <dt>Total Amount</dt>
-                <dd class="amount-lg">{{ b.currency }} {{ b.amount | number: '1.2-2' }}</dd>
+                <dd class="amount-lg">
+                  @if (isFreeAppointment(b)) { Free appointment }
+                  @else { {{ b.currency }} {{ b.amount | number: '1.2-2' }} }
+                </dd>
               </div>
             </dl>
           </section>
@@ -235,7 +240,7 @@
               queryParamsHandling="merge"
               [attr.aria-current]="filter() === tab.key ? 'true' : null"
             >
-              {{ tab.name }} <span>({{ counts()[tab.key] }})</span>
+              {{ tab.name }} @if (countsAvailable()) { <span>({{ counts()[tab.key] }})</span> }
             </a>
           }
         </nav>
@@ -265,6 +270,7 @@
             <option value="homestay">Homestays</option>
             <option value="activity">Adventures &amp; Activities</option>
             <option value="guide">Tour Guides</option>
+            <option value="artisan">Artisan Appointments</option>
             <option value="bike">Motorbikes &amp; Scooters</option>
             <option value="bicycle">Bicycles</option>
           </select>
@@ -282,6 +288,12 @@
 
       <div class="service-notices">
         @for (section of view.sections; track section.service) {
+          @if (section.kind === 'ready' && section.partial) {
+            <div class="state-banner warning" role="status">
+              <span>Some rental bookings could not load.</span>
+              <button type="button" class="btn-retry" (click)="retryService(section.service)">Retry</button>
+            </div>
+          }
           @if (section.kind === 'failed') {
             <div class="state-banner warning" role="status">
               <span>{{ labels[section.service] }} bookings couldn’t load.</span>
@@ -355,17 +367,22 @@
                     <small>Booking</small>
                     <app-account-status-badge [status]="booking.status" />
                   </div>
+                  @if (!isFreeAppointment(booking)) {
                   <div class="badge-pair">
                     <small>Payment</small>
                     <app-account-status-badge [status]="booking.paymentStatus || 'unpaid'" />
                   </div>
+                  }
                 </div>
               </div>
 
               <div class="booking-actions">
                 <div class="price-block">
                   <span class="price-caption">Total</span>
-                  <strong class="amount">{{ booking.currency }} {{ booking.amount | number: '1.0-2' }}</strong>
+                  <strong class="amount">
+                    @if (isFreeAppointment(booking)) { Free appointment }
+                    @else { {{ booking.currency }} {{ booking.amount | number: '1.0-2' }} }
+                  </strong>
                 </div>
                 <app-booking-review-action
                   [bookingId]="booking.id"

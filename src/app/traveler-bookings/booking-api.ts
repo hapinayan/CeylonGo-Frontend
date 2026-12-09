@@ -1,6 +1,6 @@
 import { HttpClient, HttpContext } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable, catchError, forkJoin, map, of } from 'rxjs';
+import { Observable, catchError, forkJoin, from, map, mergeMap, of, scan, startWith, switchMap } from 'rxjs';
 
 import { environment } from '../../environments/environment';
 import { ANONYMOUS_API_REQUEST } from '../core/interceptors/auth.interceptor';
@@ -62,7 +62,7 @@ const latestPaymentOf = (payments?: SharedPaymentResponse[]) => {
 
 const categoryLabelForRaw = (
   service: BookingService,
-  rawCategory?: 'homestay' | 'adventure' | 'guide' | 'bike' | 'bicycle',
+  rawCategory?: 'homestay' | 'adventure' | 'guide' | 'bike' | 'bicycle' | 'artisan',
 ): string => {
   if (rawCategory === 'bike') return 'Motorbike / Scooter Rental';
   if (rawCategory === 'bicycle') return 'Bicycle Rental';
@@ -72,7 +72,7 @@ const categoryLabelForRaw = (
 const adaptShared = (
   service: BookingService,
   row: SharedBookingResponse,
-  rawCategory?: 'homestay' | 'adventure' | 'guide' | 'bike' | 'bicycle',
+  rawCategory?: 'homestay' | 'adventure' | 'guide' | 'bike' | 'bicycle' | 'artisan',
 ): TravelerBooking => {
   const latestPayment = latestPaymentOf(row.payments);
   const datesLabel =
@@ -82,7 +82,7 @@ const adaptShared = (
         ? 'Pickup and return'
         : service === 'guide'
           ? 'Guide schedule'
-          : 'Activity schedule';
+          : service === 'artisan' ? 'Appointment schedule' : 'Activity schedule';
   const quantityLabel =
     service === 'homestay' ? 'Guests' : service === 'rental' ? 'Vehicles' : 'Participants';
   const quantity = service === 'rental' ? row.quantity + (row.quantity === 1 ? ' vehicle' : ' vehicles') : people(row.quantity);
@@ -127,6 +127,7 @@ export const adapt = {
 export interface ServiceBookings {
   rows: TravelerBooking[];
   limited: boolean;
+  partial?: boolean;
 }
 
 export const bookingPageSize = 20;
@@ -138,23 +139,32 @@ export class TravelerBookingsApi {
   private readonly listingCache = new Map<number, PublicListingSummary | null>();
 
   list(service: BookingService): Observable<ServiceBookings> {
+    return this.listRows(service).pipe(
+      switchMap((result) =>
+        this.withPublicListings(result.rows).pipe(map((rows) => ({ ...result, rows }))),
+      ),
+    );
+  }
+
+  private listRows(service: BookingService): Observable<ServiceBookings> {
     if (service === 'rental') {
       return forkJoin([
-        this.myBookings('bike').pipe(catchError(() => of([] as SharedBookingResponse[]))),
-        this.myBookings('bicycle').pipe(catchError(() => of([] as SharedBookingResponse[]))),
+        this.myBookings('bike').pipe(catchError(() => of(null))),
+        this.myBookings('bicycle').pipe(catchError(() => of(null))),
       ]).pipe(
         map(([bikes, bicycles]) => {
           const rowsById = new Map<number, TravelerBooking>();
-          for (const row of bikes) {
+          for (const row of bikes ?? []) {
             if (!rowsById.has(row.id)) rowsById.set(row.id, adapt.rental(row, 'bike'));
           }
-          for (const row of bicycles) {
+          for (const row of bicycles ?? []) {
             if (!rowsById.has(row.id)) rowsById.set(row.id, adapt.rental(row, 'bicycle'));
           }
           const sorted = [...rowsById.values()].sort((a, b) => b.id - a.id);
           return {
             rows: sorted,
-            limited: bikes.length >= bookingPageSize || bicycles.length >= bookingPageSize,
+            limited: (bikes?.length ?? 0) >= bookingPageSize || (bicycles?.length ?? 0) >= bookingPageSize,
+            partial: !bikes || !bicycles,
           };
         }),
       );
@@ -171,7 +181,43 @@ export class TravelerBookingsApi {
 
   detail(service: BookingService | null, id: number): Observable<TravelerBooking | undefined> {
     return this.get<SharedBookingResponse>('/bookings/' + id).pipe(
-      map((row) => adapt.shared(service ?? 'homestay', row)),
+      switchMap((row) => this.withPublicListings([adapt.shared(service ?? 'homestay', row)], !service)),
+      map(([row]) => row),
+    );
+  }
+
+  private withPublicListings(rows: TravelerBooking[], inferService = false): Observable<TravelerBooking[]> {
+    const listingIds = [...new Set(rows.flatMap((row) => row.listingId == null ? [] : [row.listingId]))];
+    if (!listingIds.length) return of(rows);
+    return from(listingIds).pipe(
+      mergeMap(
+        (id) => this.resolvePublicListing(id).pipe(map((listing) => ({ id, listing }))),
+        4,
+      ),
+      scan((current, { id, listing }) => listing ? current.map((row) => {
+        if (row.listingId !== id) return row;
+        const category = listing.category;
+        const service = inferService
+          ? category === 'artisan' || category === 'guide' || category === 'homestay' ? category
+            : category === 'adventure' ? 'activity'
+            : category === 'bike' || category === 'bicycle' ? 'rental'
+            : row.service
+          : row.service;
+        const rawCategory = category === 'artisan' || category === 'guide' || category === 'homestay'
+          || category === 'adventure' || category === 'bike' || category === 'bicycle'
+          ? category : row.rawCategory;
+        return {
+          ...row,
+          service,
+          rawCategory,
+          title: listing.title ?? row.title,
+          location: [listing.locality, listing.district].filter(Boolean).join(', ') || row.location,
+          image: listing.media?.find((item) => item.image_url)?.image_url ?? row.image,
+          datesLabel: inferService && service !== row.service ? undefined : row.datesLabel,
+          quantityLabel: inferService && service !== row.service ? undefined : row.quantityLabel,
+        };
+      }) : current, rows),
+      startWith(rows),
     );
   }
 

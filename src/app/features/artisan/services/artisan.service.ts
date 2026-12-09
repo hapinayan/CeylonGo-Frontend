@@ -5,12 +5,14 @@ import { Observable, catchError, map, of, throwError } from 'rxjs';
 import { environment } from '../../../../environments/environment';
 import { ANONYMOUS_API_REQUEST } from '../../../core/interceptors/auth.interceptor';
 import {
+  ArtisanAppointmentResponse,
   ArtisanBusinessHours,
   ArtisanBusinessImage,
   ArtisanFilterParams,
   ArtisanListingPagination,
   ArtisanListingResponse,
   ArtisanListingSummary,
+  ArtisanSlot,
 } from '../models/artisan.models';
 
 export const CANONICAL_ARTISAN_CATEGORIES: readonly string[] = [
@@ -178,6 +180,32 @@ export class ArtisanService {
         map((rows) => (Array.isArray(rows) ? [...rows].sort((a, b) => a.day_of_week - b.day_of_week) : [])),
         catchError(() => of([] as ArtisanBusinessHours[])),
       );
+  }
+
+  getAvailableSlots(listingId: number, date?: string): Observable<ArtisanSlot[]> {
+    let params = new HttpParams();
+    if (date) {
+      params = params.set('date', date);
+    }
+    return this.http
+      .get<ArtisanSlot[]>(`${this.listingsUrl}/${listingId}/slots`, {
+        params,
+        context: new HttpContext().set(ANONYMOUS_API_REQUEST, true),
+      })
+      .pipe(
+        map((rows) => (Array.isArray(rows) ? rows : [])),
+        catchError(() => of([] as ArtisanSlot[])),
+      );
+  }
+
+  bookAppointment(
+    listingId: number,
+    payload: { slot_id: number; visitor_count: number },
+  ): Observable<ArtisanAppointmentResponse> {
+    return this.http.post<ArtisanAppointmentResponse>(
+      `${this.listingsUrl}/${listingId}/appointments`,
+      payload,
+    );
   }
 
   private normalizeSummary(item: ArtisanListingSummary): ArtisanListingSummary {

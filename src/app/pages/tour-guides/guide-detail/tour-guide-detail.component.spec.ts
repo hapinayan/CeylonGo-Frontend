@@ -148,6 +148,12 @@ describe('TourGuideDetailComponent (Live Backend Integration)', () => {
       .flush(sampleSlots);
     fixture.detectChanges();
     httpMock
+      .expectOne((r) => r.url === `${apiBase}/listings/41/reviews`)
+      .flush({
+        items: [], total: 0, page: 1, limit: 5,
+        rating_summary: { average_rating: null, total_reviews: 0, breakdown: { '1': 0, '2': 0, '3': 0, '4': 0, '5': 0 } },
+      });
+    httpMock
       .expectOne(`${apiBase}/recommendations/similar/41?limit=5`)
       .flush({ recommendation_type: 'similar_services', items: [] });
     fixture.detectChanges();

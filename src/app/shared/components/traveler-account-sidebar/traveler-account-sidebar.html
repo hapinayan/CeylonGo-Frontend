@@ -12,6 +12,7 @@
       class="mobile-menu-toggle"
       [attr.aria-expanded]="mobileMenuOpen()"
       aria-label="Toggle account navigation"
+      aria-controls="traveler-account-navigation"
       (click)="toggleMobileMenu()"
     >
       <span>Account Menu</span>
@@ -29,13 +30,11 @@
     <app-account-profile-avatar [fullName]="displayName()" [photoUrl]="photoUrl()" size="md" />
     <div class="identity-text">
       <strong [title]="displayName()">{{ displayName() }}</strong>
-      @if (account()?.email; as email) {
-        <small [title]="email">{{ email }}</small>
-      }
+      <small>Traveler Account</small>
     </div>
   </div>
 
-  <nav class="account-nav" [class.mobile-open]="mobileMenuOpen()" aria-label="Account navigation">
+  <nav id="traveler-account-navigation" class="account-nav" [class.mobile-open]="mobileMenuOpen()" aria-label="Account navigation">
     <a
       routerLink="/profile"
       [attr.aria-current]="active() === 'profile' ? 'page' : null"

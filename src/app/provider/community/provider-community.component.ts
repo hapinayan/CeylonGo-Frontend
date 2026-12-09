@@ -1,7 +1,7 @@
 import { CommonModule } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 
 import { ProviderAuthService } from '../../core/services/provider-auth.service';
 import { CommunityPostCardComponent } from '../../features/community/components/community-post-card/community-post-card.component';
@@ -46,6 +46,7 @@ export class ProviderCommunityComponent implements OnInit {
   private readonly providerAuthService = inject(ProviderAuthService);
   private readonly previewService = inject(ProviderPreviewService);
   private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
 
   readonly providerUser = this.providerAuthService.currentProviderUser;
   readonly isPreview = this.previewService.isPreview;
@@ -56,7 +57,7 @@ export class ProviderCommunityComponent implements OnInit {
   });
 
   readonly currentProviderUserId = computed(() => {
-    if (this.isPreview()) return this.previewService.previewUser?.id ?? null;
+    if (!this.isAuthenticatedProvider()) return null;
     return this.providerUser()?.id ?? null;
   });
 
@@ -124,6 +125,10 @@ export class ProviderCommunityComponent implements OnInit {
   }
 
   switchTab(tab: ProviderCommunityTab): void {
+    if (tab !== 'feed' && !this.isAuthenticatedProvider() && !this.isPreview()) {
+      this.signIn();
+      return;
+    }
     if (this.activeTab() === tab) return;
     this.activeTab.set(tab);
     this.loadPosts(1);
@@ -152,39 +157,16 @@ export class ProviderCommunityComponent implements OnInit {
     this.isLoading.set(true);
     this.errorMessage.set(null);
 
-    if (this.isPreview()) {
-      const sample = this.previewService.sampleCommunityPosts as CommunityPostDetails[];
-      const tab = this.activeTab();
-      let filtered = [...sample];
-      if (tab === 'my-posts') {
-        const previewId = this.previewService.previewUser?.id;
-        filtered = previewId != null ? filtered.filter((p) => p.author_id === previewId) : [];
-      } else if (tab === 'saved') {
-        filtered = filtered.filter((p) => p.viewer_has_saved);
-      } else {
-        const filterVal = this.feedFilter();
-        if (filterVal !== 'all') {
-          filtered = filtered.filter((p) => p.author_type === filterVal);
-        }
-        if (this.appliedSearch) {
-          const term = this.appliedSearch.toLowerCase();
-          filtered = filtered.filter(
-            (p) =>
-              p.body.toLowerCase().includes(term) ||
-              p.author_name.toLowerCase().includes(term) ||
-              (p.author?.provider_business_name || '').toLowerCase().includes(term),
-          );
-        }
-      }
-      this.posts.set(filtered);
-      this.totalPosts.set(filtered.length);
+    const tab = this.activeTab();
+    if (!this.isAuthenticatedProvider() && tab !== 'feed') {
+      this.posts.set([]);
+      this.totalPosts.set(0);
       this.currentPage.set(1);
       this.totalPages.set(1);
       this.isLoading.set(false);
       return;
     }
 
-    const tab = this.activeTab();
     const selectedFilter = this.feedFilter();
     const request$ =
       tab === 'my-posts'
@@ -216,9 +198,19 @@ export class ProviderCommunityComponent implements OnInit {
     });
   }
 
+  signIn(): void {
+    if (!this.isPreview()) {
+      void this.router.navigate(['/provider/login']);
+    }
+  }
+
   openShareModal(): void {
     if (this.isPreview()) {
       this.showToast('info', 'Creating promotional posts is disabled in Preview Mode.');
+      return;
+    }
+    if (!this.isAuthenticatedProvider()) {
+      this.signIn();
       return;
     }
     this.editingPost.set(null);
@@ -236,7 +228,7 @@ export class ProviderCommunityComponent implements OnInit {
     this.editingPost.set(null);
 
     if (wasEdit) {
-      this.posts.update((items) => items.map((p) => (p.id === saved.id ? saved : p)));
+      this.onPostChanged(saved);
       this.showToast('info', 'Post updated.');
       return;
     }
@@ -246,9 +238,14 @@ export class ProviderCommunityComponent implements OnInit {
   }
 
   onPostChanged(updated: CommunityPostDetails): void {
+    if (this.commentsDrawerPost()?.id === updated.id) {
+      this.commentsDrawerPost.set(updated);
+    }
     if (this.activeTab() === 'saved' && !updated.viewer_has_saved) {
-      this.posts.update((items) => items.filter((p) => p.id !== updated.id));
-      this.totalPosts.update((t) => Math.max(0, t - 1));
+      if (this.posts().some((post) => post.id === updated.id)) {
+        this.posts.update((items) => items.filter((p) => p.id !== updated.id));
+        this.totalPosts.update((total) => Math.max(0, total - 1));
+      }
       return;
     }
     this.posts.update((items) => items.map((p) => (p.id === updated.id ? updated : p)));
@@ -283,14 +280,6 @@ export class ProviderCommunityComponent implements OnInit {
   loadDrawerComments(page = 1): void {
     const targetPost = this.commentsDrawerPost();
     if (!targetPost) return;
-
-    if (this.isPreview()) {
-      this.drawerComments.set([]);
-      this.drawerCommentsPage.set(1);
-      this.drawerCommentsTotalPages.set(1);
-      this.isLoadingComments.set(false);
-      return;
-    }
 
     this.isLoadingComments.set(true);
     this.commentsError.set(null);

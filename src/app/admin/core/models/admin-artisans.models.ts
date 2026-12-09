@@ -33,6 +33,18 @@ export interface AdminArtisanListingItem {
   email?: string;
   description?: string;
   products_count?: number;
+  artisan_subscription?: {
+    visit_mode: string;
+    appointment_count: number;
+    free_trial_status: string;
+    trial_appointments_completed: number;
+    trial_expires_at?: string | null;
+    subscription_status: string;
+    subscription_expires_at?: string | null;
+    is_publicly_eligible: boolean;
+    payment_required: boolean;
+    listing_fee_transactions?: { id: number; amount: number; description: string; created_at?: string | null }[];
+  } | null;
 }
 
 export interface AdminArtisanProductItem {

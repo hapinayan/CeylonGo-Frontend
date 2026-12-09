@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, EventEmitter, HostListener, Input, Output, computed, inject, signal } from '@angular/core';
+import { Component, EventEmitter, HostListener, Input, Output, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
 import { CommunityActorContext, CommunityPostDetails } from '../../models/community.models';
@@ -21,11 +21,14 @@ export class CommunityPostCardComponent {
   @Input() isAuthenticated = false;
   @Input() isPreview = false;
   @Input() inlineCommentsOnly = false;
+  @Input() expanded = false;
+  @Input() showCommentsAction = false;
 
   @Output() postChanged = new EventEmitter<CommunityPostDetails>();
   @Output() editRequested = new EventEmitter<CommunityPostDetails>();
   @Output() deleteRequested = new EventEmitter<CommunityPostDetails>();
   @Output() reportRequested = new EventEmitter<CommunityPostDetails>();
+  @Output() detailRequested = new EventEmitter<CommunityPostDetails>();
   @Output() commentClicked = new EventEmitter<CommunityPostDetails>();
   @Output() photoClicked = new EventEmitter<{ post: CommunityPostDetails; index: number }>();
   @Output() authRequired = new EventEmitter<string>();
@@ -39,8 +42,12 @@ export class CommunityPostCardComponent {
     return this.currentUserId != null && this.post?.author_id === this.currentUserId;
   }
 
+  get displayName(): string {
+    return this.post.author.provider_business_name || this.post.author_name;
+  }
+
   get authorInitials(): string {
-    const name = (this.post?.author?.provider_business_name || this.post?.author_name || 'CG').trim();
+    const name = this.displayName.trim();
     const parts = name.split(/\s+/).filter(Boolean);
     if (parts.length >= 2) {
       return (parts[0][0] + parts[1][0]).toUpperCase();
@@ -50,7 +57,7 @@ export class CommunityPostCardComponent {
 
   get authorLabel(): string {
     if (this.post?.author_type === 'provider') {
-      return this.post.author?.is_verified_provider ? 'Verified Service Provider' : 'Service Provider';
+      return 'Service Provider';
     }
     if (this.post?.author_type === 'admin') return 'CeylonGo Team';
     return 'Traveler';
@@ -63,13 +70,16 @@ export class CommunityPostCardComponent {
     return Number.isFinite(created) && Number.isFinite(updated) && Math.abs(updated - created) > 2000;
   }
 
-  readonly mediaGridClass = computed(() => {
-    const count = this.post?.media?.length ?? 0;
-    if (count === 1) return 'media-grid-1';
-    if (count === 2) return 'media-grid-2';
-    if (count === 3) return 'media-grid-3';
-    return 'media-grid-multi';
-  });
+  private readonly photoIndex = signal(0);
+
+  get coverIndex(): number {
+    return this.photoIndex() % Math.max(1, this.post.media.length);
+  }
+
+  stepPhoto(step: number): void {
+    const count = this.post.media.length;
+    this.photoIndex.set((this.coverIndex + step + count) % count);
+  }
 
   @HostListener('document:click')
   closeMenu(): void {
@@ -217,6 +227,10 @@ export class CommunityPostCardComponent {
   }
 
   onCommentClick(): void {
+    if (!this.isAuthenticated && !this.isPreview) {
+      this.authRequired.emit('comment');
+      return;
+    }
     this.commentClicked.emit(this.post);
   }
 }

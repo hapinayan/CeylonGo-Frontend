@@ -14,7 +14,7 @@
           <span class="badge">Preview Mode · Sample Data</span>
         }
       </div>
-      <h1 class="page-title">Manage Service Listings</h1>
+      <h1 class="page-title">My Services</h1>
       <p class="page-subtitle">Track verification status, publish approved services, and manage inventory &amp; slots.</p>
     </div>
 
@@ -186,7 +186,8 @@
                 <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
                 <circle cx="12" cy="10" r="3" />
               </svg>
-              <span>{{ item.listing.locality || item.listing.district || 'Sri Lanka' }}, {{ item.listing.district }}</span>
+              <span>{{ item.listing.locality || item.listing.district || 'Location unavailable' }}
+                @if (item.listing.locality && item.listing.district && item.listing.locality !== item.listing.district) { &middot; {{ item.listing.district }} }</span>
             </div>
 
             <h3 class="listing-title">{{ item.listing.title || 'Untitled Draft' }}</h3>
@@ -211,10 +212,14 @@
             }
 
             <div class="price-row">
-              <span class="price-val">LKR {{ item.listing.price | number }}</span>
-              <span class="price-unit">{{ priceUnitLabel(item) }}</span>
+              @if (isFreeArtisanListing(item)) {
+                <span class="price-unit">Free visits</span>
+              } @else {
+                <span class="price-val">LKR {{ item.listing.price | number }}</span>
+                <span class="price-unit">{{ priceUnitLabel(item) }}</span>
+              }
               <span class="pub-pill" [class.live]="item.listing.is_active">
-                {{ item.listing.is_active ? 'Live' : 'Unpublished' }}
+                {{ item.listing.is_active ? 'Published' : 'Unpublished' }}
               </span>
             </div>
 

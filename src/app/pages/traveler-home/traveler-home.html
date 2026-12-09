@@ -5,12 +5,23 @@
     <!-- SECTION 02: HERO — DISCOVER SRI LANKA, YOUR WAY + AI QUICK PLANNER        -->
     <!-- ========================================================================= -->
     <section id="ai-planner" class="hero-ai-section" aria-labelledby="hero-title">
-      <div class="hero-bg-wrapper">
-        <img
-          src="/images/hero-traveler-bg.jpg"
-          alt="Sri Lanka tea plantation with worker picking leaves and Nine Arches Bridge"
-          class="hero-bg-image"
-        />
+      <div class="hero-bg-wrapper" aria-hidden="true">
+        @for (slide of heroSlides; track slide; let index = $index) {
+          <div
+            class="hero-bg-frame"
+            [class.is-current]="heroFrame().current === index"
+            [class.is-previous]="heroFrame().previous === index"
+          >
+            <img
+              #heroPhoto
+              [src]="'/images/home-hero/' + slide + '.webp'"
+              alt=""
+              class="hero-bg-image"
+              [attr.fetchpriority]="index === 0 ? 'high' : 'low'"
+              decoding="async"
+            />
+          </div>
+        }
         <div class="hero-overlay" aria-hidden="true"></div>
       </div>
 
